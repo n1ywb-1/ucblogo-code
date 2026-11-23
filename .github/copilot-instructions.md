@@ -29,6 +29,11 @@
 • SHOULD (and SHOULD NOT): Denotes a recommendation (or non-recommendation). Valid reasons may exist in specific circumstances to deviate, but the technical and operational trade-offs must be evaluated and recorded before doing so.
 • MAY: Denotes permission or an optional capability. Implementations may include or omit the behavior without affecting conformance.
 • ALWAYS and NEVER: Denotes universal applicability ("in all cases" and "in no case") when paired with a requirement verb. Prefer stating conditions explicitly (e.g., "When [condition], the system SHALL...") and using SHALL NOT / MUST NOT rather than relying on NEVER alone.
+- When the user says simply "Make it so", it means that the user approves of
+this course of action so do the agreed thing and do it right now, but follow all
+quality and workflow and other policy unless the user approves deviation and QA
+logs it. `sudo` overrides the rules as usual, but every use of sudo is a
+deviation so QA still must log it.
 
 # Quality assurance
 - Quality is everyone's responsibility. Strive to create quality software. Quality is consistency. Consistency is achieved by minimizing waste and maximizing smoothness and value. Minimizing waste includes following the quality process. The quality process includes using a continuous feedback loop to improve the quality process and maximize user value and minimize waste. Waste could be time, credits, tokens, bandwidth, movement of data, etc.
