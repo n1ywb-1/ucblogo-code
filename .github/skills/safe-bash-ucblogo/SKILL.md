@@ -15,7 +15,7 @@ description: Strict, zero-interpolation Bash rules for AI agents building and te
   ```bash
   ./scripts/run-safe.sh "scripts/my_task.sh"
   ```
-  This wrapper automatically runs `shellcheck -S warning` (blocking unquoted variables) and sources `emsdk_env.sh` if `emcc` is not preloaded in `PATH`.
+  This wrapper automatically runs `shellcheck -S style` (blocking unquoted variables) and sources `emsdk_env.sh` if `emcc` is not preloaded in `PATH`.
 * **For direct one-off Emscripten commands** when `emcc` might not be preloaded:
   ```bash
   command -v emcc >/dev/null 2>&1 || EMSDK_QUIET=1 source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh"
