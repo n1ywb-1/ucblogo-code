@@ -238,3 +238,18 @@ This log is manually maintained. This change creates no parser, lock script, hoo
 - `Findings/corrections: Remove JSON generation and commit-message mutation requirements from future accounting workflow artifacts. Do not rewrite existing Git history or create a replacement ledger.`
 - `Residual risks/limits: Focused temporary-repository hook tests and exact staged-diff review remain required before committing.`
 - `Supersedes: None`
+
+## `QA-2026-11-28-009 — Commit accounting implementation failed plan format review`
+
+- `UTC timestamp: 2026-11-28T05:00:00Z`
+- `Task/session: Commit-native accounting cancellation and rework`
+- `Stage/scope: Accounting-plan design gate, Git commit-message format, and publication-facing workflow artifacts`
+- `Check type: Independent QA process review`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: commit-native accounting plan and implementation, including managed hooks and commit-message JSON artifacts`
+- `Commands/method: Human defect report and review of the existing cancellation/deviation records`
+- `Evidence: The human reported that accounting implementation “went completely wrong.” Planning did not adequately specify or review the machine-readable format before implementation. The result was a large, visually unacceptable JSON blob in Git commit messages.`
+- `Findings/corrections: The format-design gate failed to protect commit readability and repository history quality. Cancel the new accounting plan and implementation direction. Do not treat the existing disposition as a successful implementation. Preserve historical Git commits unchanged, and require a separately planned and reviewed replacement before any accounting implementation resumes.`
+- `Residual risks/limits: The replacement format and workflow are not yet designed. No replacement ledger, commit trailer, metadata format, or migration has been approved. Existing historical JSON blocks remain in Git history as read-only evidence.`
+- `Supersedes: QA-2026-11-28-008`

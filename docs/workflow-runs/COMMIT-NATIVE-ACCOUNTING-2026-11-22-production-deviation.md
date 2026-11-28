@@ -21,4 +21,16 @@
 - Residual work: verify no-op hook behavior, clean task-owned `.git/copilot-accounting` candidate state, run focused accounting-hook/reporting checks, and record the exact result.
 - Push, rebase, force-push, and rewriting historical commits: not authorized.
 
+## 2026-11-28 accounting-plan defect, cancellation, and rework
+
+- UTC timestamp: `2026-11-28T11:48:31Z`
+- Human direction: cancel the new accounting plan and rework it.
+- Observed defect: the accounting plan failed to adequately design and review the machine-readable representation before implementation. The implementation added a large, ugly, unacceptable JSON blob to Git commit messages.
+- QA disposition: `FAIL`; see `QA-2026-11-28-009` in `docs/qa-result-log.md`. This supersedes the earlier passing disposition, which incorrectly treated implementation cancellation as resolution of the planning failure.
+- Resolution status: pending rework. The former implementation direction is cancelled. No replacement format, storage mechanism, migration, or workflow is approved.
+- Scope: accounting plan, test plan, reporting workflow, managed hooks, QA records, and any private accounting candidate state. Preserve unrelated staged and unstaged work.
+- Historical evidence: existing accounting blocks remain in Git history unchanged as read-only compatibility evidence. This cancellation does not authorize rewriting, rebasing, or force-pushing historical commits.
+- Required next gate: propose a new plan that explicitly protects commit readability, demonstrates the exact representation, covers formatting and retention edge cases, and receives separate human approval, review, and QA before implementation resumes.
+- Push, rebase, force-push, replacement implementation, and historical migration: not authorized.
+
 <!-- Co-authored by GitHub Copilot. Scope: commit-native agent usage accounting production-review deviation. Model: MAI Code 2 Flash; reasoning-effort setting unavailable. Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs. -->
