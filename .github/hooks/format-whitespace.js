@@ -85,7 +85,7 @@ function eligiblePostToolPath(root, candidate) {
     }
     if (!isInside(root, real) || !TARGET_EXTENSIONS.has(path.extname(real).toLowerCase())) return false;
     const relative = path.relative(root, real).replaceAll(path.sep, '/');
-    if (relative === 'docs/accounting/agent-usage-ledger.md' || relative.startsWith('.git/') || relative.startsWith('node_modules/') || relative.startsWith('reports/') || relative.startsWith('screenshots/')) return false;
+    if (relative === relative.startsWith('.git/') || relative.startsWith('node_modules/') || relative.startsWith('reports/') || relative.startsWith('screenshots/')) return false;
     return !fs.readFileSync(real).includes(0);
 }
 

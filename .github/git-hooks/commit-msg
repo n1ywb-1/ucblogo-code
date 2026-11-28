@@ -1,5 +1,0 @@
-#!/usr/bin/env node
-'use strict';
-
-// Machine-readable accounting JSON is retired. This hook deliberately leaves
-// commit messages, including historical accounting blocks, unchanged.
