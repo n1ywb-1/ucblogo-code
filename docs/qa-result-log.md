@@ -253,3 +253,20 @@ This log is manually maintained. This change creates no parser, lock script, hoo
 - `Findings/corrections: The format-design gate failed to protect commit readability and repository history quality. Cancel the new accounting plan and implementation direction. Do not treat the existing disposition as a successful implementation. Preserve historical Git commits unchanged, and require a separately planned and reviewed replacement before any accounting implementation resumes.`
 - `Residual risks/limits: The replacement format and workflow are not yet designed. No replacement ledger, commit trailer, metadata format, or migration has been approved. Existing historical JSON blocks remain in Git history as read-only evidence.`
 - `Supersedes: QA-2026-11-28-008`
+
+## `QA-2026-11-28-010 — Minimal AI usage accounting draft plan approved`
+
+- `UTC timestamp: 2026-11-28T17:47:24Z`
+- `Task/session: Minimal AI usage accounting MVP draft-plan review`
+- `Stage/scope: Draft Plan only; no implementation, test, build, commit, push, or migration authorized`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: PASS`
+- `Target revision/artifact: branch wasm; HEAD 15fc46f5f294e6708ea0883cd2027c24d3dcd945; chat draft plan presented in this session`
+- `Commands/method: Conversation and plan review against the draft scope; exact branch, HEAD, UTC timestamp, and existing QA-log state inspected`
+- `Evidence: The reviewed draft proposes repository-private JSON Lines storage, integer cents, whole-credit counts, and derived CO₂ equal to credits used multiplied by 0.2. The draft keeps implementation out of Git commit messages and limits the MVP to a dependency-free CLI CRUD surface. The user explicitly approved this scope and the practical decision that ordinary number arithmetic is adequate for the private ledger's expected lifetime and magnitudes.`
+- `Findings/corrections: The draft plan is acceptable as a replacement direction. Label-removal semantics and date-filter boundaries remain implementation-planning decisions; they do not invalidate the draft. A separate implementation-ready plan and Test Plan are required before implementation begins. The Parallel Implementation Map is an orchestration concern and is not required in this draft.`
+- `Residual risks/limits: The plan is chat-only and has no repository SHA-256 artifact. It does not authorize implementation or resolve every future CLI edge case. No independent implementation review or test evidence exists yet.`
+- `Supersedes: QA-2026-11-28-009`
+
+<!-- Co-authored by GitHub Copilot. Scope: minimal AI usage accounting draft-plan approval. Model: MAI Code 2 Flash; reasoning-effort setting unavailable. Elapsed wall-clock time: 13m20s, partial since review began; excludes final log edit and validation. Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs. -->
