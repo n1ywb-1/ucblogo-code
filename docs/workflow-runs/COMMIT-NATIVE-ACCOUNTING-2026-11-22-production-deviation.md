@@ -11,4 +11,14 @@
 - Push: not authorized.
 - Ledger accounting: the legacy ledger is deleted and the appender is retired, so no legacy pre-commit ledger snapshot is possible or appropriate.
 
+## 2026-11-28 machine-readable commit-format deviation
+
+- UTC timestamp: `2026-11-28T04:42:07Z`
+- Human direction: stop the machine-readable accounting JSON format for Git commit messages.
+- Deviation: future managed pre-commit/commit-msg hooks shall not generate, validate, or append accounting JSON. Existing historical accounting blocks remain in Git history unchanged; they are read-only compatibility evidence.
+- Scope: revise the accounting plan, test plan, reporting skill, hook tests, managed hooks, QA log, and temporary private accounting candidate state. Preserve current staged and unstaged application/workflow changes outside this scope.
+- Rationale: the commit-message JSON format was assessed as overly intrusive and untrusted for the repository's commit workflow.
+- Residual work: verify no-op hook behavior, clean task-owned `.git/copilot-accounting` candidate state, run focused accounting-hook/reporting checks, and record the exact result.
+- Push, rebase, force-push, and rewriting historical commits: not authorized.
+
 <!-- Co-authored by GitHub Copilot. Scope: commit-native agent usage accounting production-review deviation. Model: MAI Code 2 Flash; reasoning-effort setting unavailable. Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs. -->

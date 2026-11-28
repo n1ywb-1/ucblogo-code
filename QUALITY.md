@@ -286,7 +286,7 @@ Missing evidence is `BLOCKED`, never an assumed pass.
 - Run focused validation and record its actual result against the staged or exact target revision before committing.
 - For code/test commits, obtain required independent Development Reviewer coverage of the exact staged content. QA is not a routine pre-commit gate, but aggregate QA applies to the final stage revision.
 - For non-code commits, stage only QA-cleared content and have QA verify that the staged diff matches the cleared substep and evidence. Repeat QA if staging changes cleared content.
-- Add a fresh commit-native accounting checkpoint immediately before every local commit, after staged-diff inspection. Record the exact staged paths or revision and the resulting local commit hash. Do not invent unavailable billing or usage data.
+- For every local commit, use short descriptive messages and preserve the exact staged paths and resulting commit hash in the work record. Do not append machine-readable accounting JSON to future commit messages. Existing historical JSON blocks remain unchanged and are read-only compatibility evidence.
 - Keep intermediate commits on a private or unshared branch; do not imply unpushed work is integrated.
 - Every push requires fresh explicit human approval for the exact remote, destination branch, and commit range or commits. Do not push, force-push, or rewrite pushed history without that approval.
 - Stop and disclose a process failure if required review, QA evidence, staged-diff review, accounting evidence, or push approval is missing for a commit or publication.

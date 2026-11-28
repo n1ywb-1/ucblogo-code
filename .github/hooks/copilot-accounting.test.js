@@ -26,7 +26,6 @@ function tempRepo(t) {
   for (const name of ['pre-commit', 'commit-msg']) {
     fs.copyFileSync(path.join(repo, '.github', 'git-hooks', name), path.join(root, '.github', 'git-hooks', name));
   }
-  fs.copyFileSync(path.join(repo, 'scripts', 'copilot-accounting.js'), path.join(root, 'scripts', 'copilot-accounting.js'));
   const hooks = spawnSync('git', ['-C', root, 'config', 'core.hooksPath', '.github/git-hooks'], { encoding: 'utf8' });
   assert.equal(hooks.status, 0, hooks.stderr);
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -43,23 +42,21 @@ function git(root, args, options = {}) {
   return result;
 }
 
-test('normal commit and amend create exactly one accounting block', (t) => {
+test('normal commit and amend do not add accounting blocks', (t) => {
   const root = tempRepo(t);
   fs.writeFileSync(path.join(root, 'file.txt'), 'one\n');
   git(root, ['add', 'file.txt']);
   git(root, ['commit', '--quiet', '-m', 'normal commit']);
 
   let message = git(root, ['show', '-s', '--format=%B', 'HEAD']).stdout;
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-BEGIN v1$/gm) || []).length, 1);
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-END$/gm) || []).length, 1);
+  assert.doesNotMatch(message, /COPILOT-ACCOUNTING-BEGIN|COPILOT-ACCOUNTING-END/);
 
   git(root, ['commit', '--quiet', '--amend', '--no-edit']);
   message = git(root, ['show', '-s', '--format=%B', 'HEAD']).stdout;
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-BEGIN v1$/gm) || []).length, 1);
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-END$/gm) || []).length, 1);
+  assert.doesNotMatch(message, /COPILOT-ACCOUNTING-BEGIN|COPILOT-ACCOUNTING-END/);
 });
 
-test('merge commit receives one accounting block', (t) => {
+test('merge commit does not add accounting JSON', (t) => {
   const root = tempRepo(t);
   fs.writeFileSync(path.join(root, 'base.txt'), 'base\n');
   git(root, ['add', 'base.txt']);
@@ -73,25 +70,29 @@ test('merge commit receives one accounting block', (t) => {
   git(root, ['switch', '--quiet', '-']);
   git(root, ['merge', '--quiet', '--no-ff', 'feature', '-m', 'merge feature']);
   const message = git(root, ['show', '-s', '--format=%B', 'HEAD']).stdout;
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-BEGIN v1$/gm) || []).length, 1);
-  assert.equal((message.match(/^COPILOT-ACCOUNTING-END$/gm) || []).length, 1);
+  assert.doesNotMatch(message, /COPILOT-ACCOUNTING-BEGIN|COPILOT-ACCOUNTING-END/);
 });
 
-test('malformed file-backed candidate blocks commit safely', (t) => {
+test('stale private accounting candidates are removed without blocking commits', (t) => {
   const root = tempRepo(t);
   fs.writeFileSync(path.join(root, 'file.txt'), 'one\n');
   git(root, ['add', 'file.txt']);
-  const candidate = path.join(root, 'malformed.json');
-  fs.writeFileSync(candidate, '{bad json', 'utf8');
-  const result = git(root, ['commit', '--quiet', '-m', 'blocked'], {
-    allowFailure: true,
-    env: { COPILOT_ACCOUNTING_CANDIDATE: candidate },
-  });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Copilot accounting pre-commit failed|Copilot accounting commit-msg failed/);
+
+  const gitDir = git(root, ['rev-parse', '--absolute-git-dir']).stdout.trim();
+  const accountingDir = path.join(gitDir, 'copilot-accounting');
+  fs.mkdirSync(accountingDir, { recursive: true });
+  fs.writeFileSync(path.join(accountingDir, 'candidate.json'), '{bad json', 'utf8');
+  fs.writeFileSync(path.join(accountingDir, 'snapshot.json'), '', 'utf8');
+
+  git(root, ['commit', '--quiet', '-m', 'literal subject $11.30 `text` $(echo no)']);
+  const message = git(root, ['show', '-s', '--format=%B', 'HEAD']).stdout;
+  assert.match(message, /literal subject/);
+  assert.doesNotExist = undefined;
+  assert.equal(fs.existsSync(path.join(accountingDir, 'candidate.json')), false);
+  assert.equal(fs.existsSync(path.join(accountingDir, 'snapshot.json')), false);
 });
 
-test('dry-run mode does not mutate commit messages', (t) => {
+test('dry-run mode also leaves commit messages unchanged', (t) => {
   const root = tempRepo(t);
   fs.writeFileSync(path.join(root, 'file.txt'), 'dry run\n');
   git(root, ['add', 'file.txt']);
@@ -99,5 +100,5 @@ test('dry-run mode does not mutate commit messages', (t) => {
     env: { COPILOT_ACCOUNTING_DRY_RUN: '1' },
   });
   const message = git(root, ['show', '-s', '--format=%B', 'HEAD']).stdout;
-  assert.doesNotMatch(message, /^COPILOT-ACCOUNTING-BEGIN v1$/m);
+  assert.doesNotMatch(message, /COPILOT-ACCOUNTING-BEGIN|COPILOT-ACCOUNTING-END/);
 });

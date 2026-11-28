@@ -88,3 +88,153 @@ This log is manually maintained. This change creates no parser, lock script, hoo
 - `Findings/corrections: The prior QA-2026-11-23-002-style consistency failure is reconciled. Specialized language and design gates supplement rather than replace Development Reviewer and aggregate QA. Every stage now requires explicit human stage acceptance. Commit and push controls reference staged-diff review, accounting, exact revision evidence, and fresh push approval.`
 - `Residual risks/limits: This check validates documentation consistency against repository policy text; it does not prove runtime enforcement or exercise a full workflow on a new task. The final exact committed revision must be rechecked after the reconciliation commit.`
 - `Supersedes: QA-2026-11-23-002`
+
+## `QA-2026-11-23-006 — GitHub post-attribution staged documentation consistency`
+
+- `UTC timestamp: 2026-11-23T15:40:43Z`
+- `Task/session: GitHub post-attribution documentation defect resolution`
+- `Stage/scope: Independent read-only consistency review of the three staged documentation files`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: PASS`
+- `Target revision/artifact: branch wasm; HEAD 9fd9f6f6d5fdc5cde2d4522b8488063644011ec1; staged diff SHA-256 ab19ca2cd97a0ba2d8b241b3601f9be684636802159fbfce5111cc7e45d195cc; staged blob IDs 60fba1c334b376c95c04fc22aa487831ace795ce, bf7440064e6086dd0e7ddec655f857298c374837, and 853324219531898b7e00476f8de7dc1a9dc3fdeb`
+- `Commands/method: Read-only Git branch, HEAD, status, staged-name, staged-blob, staged-diff, and diff-check inspection; exact staged-diff review; repository-policy and staged-text searches`
+- `Evidence: The staged plan defines public/shared GitHub posts, requires visible valid Copilot authorship, automatically repairs missing or hidden-only attribution, defers model-text audits, and limits Andon to non-repairable/inability cases or failed rendered verification/readback. The staged release guidance requires attribution and readback. No staged text substitutes hidden attribution for visible attribution or introduces source/pre-commit enforcement.`
+- `Findings/corrections: Earlier documentation inconsistency/defect concerning Copilot attribution on public GitHub posts is resolved by the staged documentation: Resolved by staged documentation. No correction is required for this consistency disposition.`
+- `Residual risks/limits: Implementation, live rendered verification, runtime model/effort verification, and a live GitHub canary remain outside scope. The prior Plan gate and implementation approval remain separate; this PASS does not supersede the Plan gate.`
+- `Supersedes: None`
+
+## `QA-2026-11-23-007 — GitHub post-attribution staged Plan gate`
+
+- `UTC timestamp: 2026-11-23T16:02:50Z`
+- `Task/session: GitHub post-attribution Plan gate`
+- `Stage/scope: Plan — full staged artifact and acceptance review`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: wasm HEAD 9fd9f6f6d5fdc5cde2d4522b8488063644011ec1; staged Plan 853324219531898b7e00476f8de7dc1a9dc3fdeb; staged safe-shell skill 60fba1c334b376c95c04fc22aa487831ace795ce; staged CI/deploy reference bf7440064e6086dd0e7ddec655f857298c374837`
+- `Commands/method: Timestamped read-only Git status, ls-files -s, hash-object, rev-parse index, worktree-vs-index diff checks, complete staged diff, numstat, name-status, and diff --check`
+- `Evidence: All three scoped worktree files exactly matched their index blobs. The staged diff contained 194 insertions and one deletion across the Plan, safe-shell skill, and CI/deploy reference. The Plan preserves public-post scope and self-healing behavior, but the CI/deploy companion does not yet require the publication wrapper and exact-ID raw/rendered readback. The wrapper outcome table ambiguously distinguishes pre- and post-publication failure states. The Parallel Implementation Map lacks exact contracts, readiness waves, ownership, focused checks, output contracts, integration/review/commit owners, and serial-only justification.`
+- `Findings/corrections: Expand the PIM and exact state/output contracts; require the CI/deploy companion to name the wrapper and exact-ID raw/rendered readback/Andon behavior; explicitly map pre- versus post-publication failures; add rollback and residual-risk sections; isolate or justify the unrelated safe-shell companion change.`
+- `Residual risks/limits: No live GitHub API or publication was exercised. Model-identity mismatch was deliberately not audited. No implementation, tests, build, or live canary was authorized or attempted.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-001 — Logo-style dynamic-scope example backtick corrected`
+
+- `UTC timestamp: 2026-11-28T02:34:24Z`
+- `Task/session: Logo-style documentation defect disposition`
+- `Stage/scope: Dynamic-scope substitution example`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: PASS`
+- `Target revision/artifact: HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; worktree logo-style blob 7e050d06e95a94d2e7743837f5b2507707292f84; corrected-backtick worktree SHA-256 1efb870811a01dce43ad6adbddb99d6ce67a8ea02833da27cc6633d4e7f4ca7a`
+- `Commands/method: Read-only Git diff/blob inspection and repository Markdown whitespace verification`
+- `Evidence: The pre-correction HEAD blob omitted the backslash-escaped backtick from the `output `[print ,\`[:n]]`` example. The worktree now contains the escaped backtick and whitespace verification passes.`
+- `Findings/corrections: Brian Harvey identified the missing backtick in the dynamic-scope substitution example. The worktree correction is confirmed. Add executable test coverage for all example code as a separate corrective action.`
+- `Residual risks/limits: The correction is uncommitted and repository-wide executable coverage for documentation examples remains unverified.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-002 — Equal-length parallel-iteration rule is not idiomatic Logo`
+
+- `UTC timestamp: 2026-11-28T02:44:46Z`
+- `Task/session: Logo-style guidance defect disposition`
+- `Stage/scope: Parallel `map` iteration documentation`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: branch wasm; HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; worktree logo-style blob 7e050d06e95a94d2e7743837f5b2507707292f84; SHA-256 1efb870811a01dce43ad6adbddb99d6ce67a8ea02833da27cc6633d4e7f4ca7a`
+- `Commands/method: Exact-line review, Git blob/hash verification, and Markdown whitespace check`
+- `Evidence: The guidance says "Validate equal input lengths for parallel iteration rather than relying on implementation-specific handling of mismatches." Brian Harvey demonstrated `(map [?1 + ?2] bf :nums :nums)`, a valid unequal-length use whose inputs differ by one item and which produced `[15 9 4 23]`.`
+- `Findings/corrections: The rule is overly restrictive and rejects an idiomatic Logo pattern. Replace it with neutral guidance that parallel templates support multiple inputs and that mismatch behavior may be specified or tested only when a procedure requires a contract.`
+- `Residual risks/limits: The example establishes idiomatic validity, not a platform-specific mismatch contract.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-003 — Finite turtle outline redundantly resets position and heading`
+
+- `UTC timestamp: 2026-11-28T02:54:39Z`
+- `Task/session: Turtle-patterns documentation defect disposition`
+- `Stage/scope: Finite Web-safe outline example`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: branch wasm; HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; pre-correction turtle-patterns blob 1c1bba507eadd2729170fe972980d0dc8b4eafa5; SHA-256 f3e3048ae859b999bc9c3753ce145833d0ee2f0eb6848a84a617f21fd86562b5`
+- `Commands/method: Exact-document review, bundled help lookup, implementation inspection, Git blob/hash verification, and Markdown whitespace check`
+- `Evidence: The original finite example executed `setpos [0 0]` and `setheading 0` immediately before `clearscreen`. The bundled help says `CLEARSCREEN` erases graphics and sends the turtle to initial position and heading; shared C implements that reset in `cs_helper(TRUE)`.`
+- `Findings/corrections: The explicit position and heading commands are redundant and potentially record drawing state before the clear. Remove them and retain `clearscreen` for the intended home position and heading-zero state.`
+- `Residual risks/limits: This is a documentation/style defect; no browser rendering check was required to establish the redundant sequence.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-004 — Finite turtle outline redundancy corrected`
+
+- `UTC timestamp: 2026-11-28T02:58:05Z`
+- `Task/session: Turtle-patterns defect resolution`
+- `Stage/scope: Finite Web-safe outline and movement example`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: PASS`
+- `Target revision/artifact: branch wasm; HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; worktree turtle-patterns blob d1fdc793aa772fb179e3c8e2410f70f69e3b8d96; SHA-256 3ba11ee2cccd9b59fcd92ed5b77206f73101a662ba3d865c353d7cefefb86be2`
+- `Commands/method: Exact-line review, Git diff inspection, blob/hash verification, and Markdown whitespace check`
+- `Evidence: The worktree diff removes `setpos [0 0]` and `setheading 0` before `clearscreen` in both affected examples. The finite section establishes other state and calls `clearscreen` directly.`
+- `Findings/corrections: The redundant position and heading setup is corrected in the worktree.`
+- `Residual risks/limits: The correction is uncommitted and no browser rendering check was rerun.`
+- `Supersedes: QA-2026-11-28-003`
+
+## `QA-2026-11-28-005 — Node Logo smoke run crashes on DOM output setup`
+
+- `UTC timestamp: 2026-11-28T03:14:16Z`
+- `Task/session: Node build/Logo runtime smoke reproduction`
+- `Stage/scope: Existing Node/Wasm executable`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; ucblogo-node.js SHA-256 e785c1241eda0d4c9d15efbf07d8982c480b7979167600c6c3f1ca9f8e583ad9; ucblogo.wasm SHA-256 b9e82629e05b7e0e922986f34f585b5e6fee2603a7984950123aa43494cae3f4`
+- `Commands/method: Timeout-bounded Node smoke run piped through `print "ok` and `bye`, source/artifact hash inspection`
+- `Evidence: The process exited with `ReferenceError: document is not defined` in generated `new_output_context` DOM code. `liblogo.js` calls `document.getElementById` without a Node guard.`
+- `Findings/corrections: This blocks Node Logo reproduction and test execution. Add Node-safe terminal/output handling or guard DOM-only output code, then rerun a fresh smoke check. Do not attribute the failure to documentation edits without fresh-build evidence.`
+- `Residual risks/limits: Source freshness and whether this is a stale artifact or source regression are not established; the parser/arithmetic probes remain blocked.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-006 — PRINT unary-sign parsing and diagnostic`
+
+- `UTC timestamp: 2026-11-28T03:35:25Z`
+- `Task/session: PRINT/infix diagnostic investigation`
+- `Stage/scope: Logo-style arithmetic guidance and parser/evaluator behavior`
+- `Check type: Independent QA`
+- `Owner/checker: GitHub Copilot`
+- `Result: BLOCKED`
+- `Target revision/artifact: logo-style blob 7e050d06e95a94d2e7743837f5b2507707292f84; init.c, paren.c, parse.c, eval.c, error.c, and print.c evidence sources`
+- `Commands/method: Exact source and bundled-help review plus native/Node runtime attempts`
+- `Evidence: PRINT is registered in init.c as a variadic command; + and - are infix primitives; paren.c/eval.c contain shared infix/arity handling; no PRINT-specific parser exception was found. The skill claims that PRINT changes the prefix parsing context.`
+- `Findings/corrections: The diagnostic or the surrounding skill claim may be wrong. Runtime confirmation is required to distinguish a parser bug from an accurately attributed arity diagnostic. Replace the PRINT-specific claim only after confirming the exact target behavior.`
+- `Residual risks/limits: No native executable is available, and the Node build crashes before Logo commands execute. Whether this behavior is longstanding or target-specific remains untested.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-007 — Defect reports were initially not appended or committed`
+
+- `UTC timestamp: 2026-11-28T04:07:18Z`
+- `Task/session: QA defect-recording process review`
+- `Stage/scope: Out-of-workflow QA result logging and local commit discipline`
+- `Check type: Independent QA process review`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: docs/qa-result-log.md and the QA appender workflow`
+- `Commands/method: Conversation and repository-state review; exact QA-log diff/state inspection`
+- `Evidence: Several defect dispositions were first delivered only as chat reports or proposed entries and were not appended to docs/qa-result-log.md. No local QA defect commit existed before this disposition.`
+- `Findings/corrections: The assigned QA/appender role must serialize and append canonical entries, preserve earlier entries, verify placement and whitespace, stage only task-owned records, and create the requested local commit. This entry is superseded only after the exact append and local commit are validated.`
+- `Residual risks/limits: This report does not prove independent QA or review is available. The exact commit, staged diff, and final worktree state still require verification.`
+- `Supersedes: None`
+
+## `QA-2026-11-28-008 — Commit accounting JSON format revoked`
+
+- `UTC timestamp: 2026-11-28T04:46:05Z`
+- `Task/session: Commit-native accounting format deviation`
+- `Stage/scope: Accounting plan, test plan, managed hooks, reporting skill, and private accounting state`
+- `Check type: Independent QA process review`
+- `Owner/checker: GitHub Copilot`
+- `Result: PASS`
+- `Target revision/artifact: branch wasm; HEAD 402dd5430a37ef4047b2c2d69d5e86f27cd76ae8; accounting plan/test-plan/hook/review diffs`
+- `Commands/method: Repository search, exact file review, Git status review, temporary-state inspection, and scoped documentation edits`
+- `Evidence: The human revoked machine-readable accounting JSON in future commit messages. Historical JSON remains read-only evidence. The active hooks no longer append accounting JSON and remove stale private candidate/snapshot state.`
+- `Findings/corrections: Remove JSON generation and commit-message mutation requirements from future accounting workflow artifacts. Do not rewrite existing Git history or create a replacement ledger.`
+- `Residual risks/limits: Focused temporary-repository hook tests and exact staged-diff review remain required before committing.`
+- `Supersedes: None`
