@@ -117,12 +117,3 @@ npx testcafe "chromium:headless" -- "$TESTCAFE_SPEC"
 2. **Use `grep -F --` for literal code searches:** Prevents Logo `[brackets]`, C `*pointers`, and WAT `(s-expressions)` from being parsed as regex or flags.
 3. **Never use `eval` or backticks (`` `...` ``):** Always use `$(...)` and quote it (`RES="$(cmd)"`).
 4. **Use `printf '%s\n'` instead of `echo`:** `echo "$VAR"` corrupts strings starting with `-n`/`-e` or containing backslashes (`\`).
-
-Before outputting **any** shell tool call, write a 3-line `<bash_audit>` check:
-```text
-<bash_audit>
-1. Quoted Paths/Vars: Every VAR and (...) is wrapped in "..." (e.g., "file", "{arr[@]}"). [YES/NO]
-2. Zero Interpolation: Code/Logo/JS/WAT uses <<'EOF' (single-quoted); Emscripten flags use arrays; YAML/JSON uses yq/jq (no Ruby). [YES/NO]
-3. Safe Toolchain/Cleanup: Dynamic paths follow --, rm -rf uses \${VAR:?}, UCBLogo has timeout + bye, servers use trap cleanup. [YES/NO]
-</bash_audit>
-```
