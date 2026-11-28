@@ -69,8 +69,6 @@ penpaint
 showturtle
 setshape "turtle
 wrap
-setpos [0 0]
-setheading 0
 clearscreen
 penup
 setpos [50 50]
@@ -97,8 +95,6 @@ penpaint
 showturtle
 setshape "turtle
 wrap
-setpos [0 0]
-setheading 0
 clearscreen
 repeat 3 [repeat 6 [forward 60 right 60] right 120]
 animationstop
