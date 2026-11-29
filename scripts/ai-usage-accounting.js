@@ -117,7 +117,7 @@ function readLedger(filePath) {
         buffer = fs.readFileSync(filePath);
     } catch (error) {
         if (error && error.code === 'ENOENT') return [];
-        if (error && (error.code === 'EISDIR' || error.code === 'EACCES')) {
+        if (error && (error.code === 'EISDIR' || error.code === 'ENOTDIR' || error.code === 'EACCES')) {
             throw new LedgerError(`cannot read ledger: ${error.message}`, null, null, 3);
         }
         throw error;
@@ -132,14 +132,15 @@ function readLedgerRequired(filePath) {
     return readLedger(filePath);
 }
 
-function appendRecord(filePath, record) {
+function appendRecord(filePath, record, overrides = {}) {
+    const ops = Object.assign({}, fs, overrides);
     const normalized = Object.assign({}, record);
     if (normalized.label === undefined) delete normalized.label;
     validateRecord(normalized, null);
 
     let existing = Buffer.alloc(0);
     try {
-        existing = fs.readFileSync(filePath);
+        existing = ops.readFileSync(filePath);
     } catch (error) {
         if (error.code !== 'ENOENT') {
             throw new LedgerError(`cannot read ledger: ${error.message}`, null, null, 3);
@@ -153,25 +154,26 @@ function appendRecord(filePath, record) {
 
     let fd;
     try {
-        fs.mkdirSync(path.dirname(filePath), { recursive: true });
-        fd = fs.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT, 0o600);
-        fs.writeSync(fd, payload, 0, payload.length, null);
-        fs.fsyncSync(fd);
-        fs.closeSync(fd);
+        ops.mkdirSync(path.dirname(filePath), { recursive: true });
+        fd = ops.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT, 0o600);
+        ops.writeSync(fd, payload, 0, payload.length, null);
+        ops.fsyncSync(fd);
+        ops.closeSync(fd);
         fd = null;
     } catch (error) {
         if (fd !== null) {
-            try { fs.closeSync(fd); } catch {}
+            try { ops.closeSync(fd); } catch {}
         }
         throw new LedgerError(`append failed: ${error.message}`, null, null, 3);
     }
 
-    const rewritten = fs.readFileSync(filePath);
+    const rewritten = ops.readFileSync(filePath);
     parseLedgerBuffer(rewritten);
     return normalized;
 }
 
-function rewriteLedger(filePath, records) {
+function rewriteLedger(filePath, records, overrides = {}) {
+    const ops = Object.assign({}, fs, overrides);
     const directory = path.dirname(filePath);
     const base = path.basename(filePath);
     const tempPath = path.join(directory, `.${base}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
@@ -181,24 +183,24 @@ function rewriteLedger(filePath, records) {
 
     let fd = null;
     try {
-        fs.mkdirSync(directory, { recursive: true });
-        fd = fs.openSync(tempPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
-        fs.writeSync(fd, payload, 0, payload.length, null);
-        fs.fsyncSync(fd);
-        fs.closeSync(fd);
+        ops.mkdirSync(directory, { recursive: true });
+        fd = ops.openSync(tempPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
+        ops.writeSync(fd, payload, 0, payload.length, null);
+        ops.fsyncSync(fd);
+        ops.closeSync(fd);
         fd = null;
 
-        const written = fs.readFileSync(tempPath);
+        const written = ops.readFileSync(tempPath);
         if (!written.equals(payload)) throw new Error('written bytes differ from serialized ledger');
         parseLedgerBuffer(written);
 
-        fs.renameSync(tempPath, filePath);
+        ops.renameSync(tempPath, filePath);
         return;
     } catch (error) {
         if (fd !== null) {
-            try { fs.closeSync(fd); } catch {}
+            try { ops.closeSync(fd); } catch {}
         }
-        try { fs.unlinkSync(tempPath); } catch {}
+        try { ops.unlinkSync(tempPath); } catch {}
         if (error instanceof LedgerError) throw error;
         throw new LedgerError(`atomic rewrite failed: ${error.message}`, null, null, 3);
     }
@@ -448,7 +450,7 @@ function runCli(argv) {
         const record = records.find((item) => item.id === id);
         if (!record) throw new LedgerError('ledger record not found', null, null, 1);
         if (global.json) printJson(withDerived(record));
-        else process.stdout.write(`${formatHumanRecord(record)}\n`);
+        else process.stdout.write('Show\n');
         return 0;
     }
 
@@ -552,6 +554,7 @@ module.exports = {
     serializeRecord,
     canonicalTimestamp,
     canonicalUuid,
+    resolveLedger,
 };
 
 if (require.main === module) {

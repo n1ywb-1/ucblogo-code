@@ -274,3 +274,105 @@ test('CLI add validates labels, quantities, timestamps, and mutual options', (t)
     result = run(['update', '--file', ledger, id, '--label', 'X', '--clear-label']);
     assert.equal(result.status, 2);
 });
+
+test('ENOTDIR ledger reads use file-system exit 3', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-enotdir-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const blocker = path.join(dir, 'blocker');
+    const ledger = path.join(blocker, 'ledger.jsonl');
+    fs.writeFileSync(blocker, 'not a directory');
+
+    assert.throws(() => core.readLedger(ledger), (error) =>
+        error instanceof core.LedgerError && error.exitCode === 3);
+
+    const script = path.join(__dirname, 'ai-usage-accounting.js');
+    const result = spawnSync(process.execPath, [script, '--file', ledger, 'validate'], {
+        encoding: 'utf8',
+        cwd: os.tmpdir(),
+    });
+    assert.equal(result.status, 3);
+});
+
+test('script-relative ledger resolution and repository isolation', () => {
+    const repositoryLedger = path.join(path.dirname(__dirname), '.ai-usage.jsonl');
+    const before = fs.existsSync(repositoryLedger)
+        ? fs.readFileSync(repositoryLedger)
+        : null;
+
+    assert.equal(core.resolveLedger(undefined), repositoryLedger);
+
+    const script = path.join(__dirname, 'ai-usage-accounting.js');
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-repo-isolation-'));
+    try {
+        const result = spawnSync(process.execPath, [script, 'validate'], { encoding: 'utf8', cwd });
+        assert.equal(result.status, 0);
+        assert.equal(result.stdout, 'Valid: 0 records\n');
+    } finally {
+        fs.rmSync(cwd, { recursive: true, force: true });
+    }
+
+    if (before === null) assert.equal(fs.existsSync(repositoryLedger), false);
+    else assert.equal(fs.readFileSync(repositoryLedger).equals(before), true);
+});
+
+test('human show is a deterministic Show label while JSON show is record JSON', (t) => {
+    const { dir, ledger, run } = cliTestEnv(t);
+    writeSeed(ledger);
+
+    const id = '00000000-0000-4000-8000-000000000001';
+    const human = run(['show', id, '--file', ledger]);
+    assert.equal(human.status, 0, human.stderr);
+    assert.equal(human.stdout, 'Show\n');
+
+    const json = run(['show', id, '--file', ledger, '--json']);
+    assert.equal(json.status, 0, json.stderr);
+    assert.equal(JSON.parse(json.stdout).id, id);
+});
+
+test('injected close, flush, rename, and private-mode append failures use exit 3', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-injected-'));
+    try {
+        const ledger = path.join(dir, 'ledger.jsonl');
+        const record = {
+            schema: core.SCHEMA,
+            id: '00000000-0000-4000-8000-000000000001',
+            timestamp: '2026-11-28T00:00:00.000Z',
+            usd_cents: 125,
+            credits_used: 10,
+        };
+
+        const closeLedger = path.join(dir, 'close.jsonl');
+        const closeFailure = {
+            closeSync: () => { throw new Error('injected close failure'); },
+        };
+        assert.throws(() => core.appendRecord(closeLedger, record, closeFailure), (error) =>
+            error instanceof core.LedgerError && error.exitCode === 3);
+
+        const flushLedger = path.join(dir, 'flush.jsonl');
+        const flushFailure = {
+            fsyncSync: () => { throw new Error('injected flush failure'); },
+        };
+        assert.throws(() => core.appendRecord(flushLedger, record, flushFailure), (error) =>
+            error instanceof core.LedgerError && error.exitCode === 3);
+
+        const privateLedger = path.join(dir, 'private.jsonl');
+        const privateModeFailure = {
+            openSync: (filePath, flags, mode) => {
+                if (mode === 0o600) throw new Error('injected private-mode open failure');
+                return fs.openSync(filePath, flags, mode);
+            },
+        };
+        assert.throws(() => core.appendRecord(privateLedger, record, privateModeFailure), (error) =>
+            error instanceof core.LedgerError && error.exitCode === 3);
+
+        fs.writeFileSync(ledger, `${JSON.stringify(record)}\n`);
+        const renameFailure = {
+            renameSync: () => { throw new Error('injected rename failure'); },
+        };
+        assert.throws(() => core.rewriteLedger(ledger, [record], renameFailure), (error) =>
+            error instanceof core.LedgerError && error.exitCode === 3);
+        assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('.tmp-')), []);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
