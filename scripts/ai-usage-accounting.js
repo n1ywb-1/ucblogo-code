@@ -138,42 +138,21 @@ function appendRecord(filePath, record, overrides = {}) {
     if (normalized.label === undefined) delete normalized.label;
     validateRecord(normalized, null);
 
-    let existing = Buffer.alloc(0);
+    let existing = [];
     try {
-        existing = ops.readFileSync(filePath);
+        const buffer = ops.readFileSync(filePath);
+        existing = parseLedgerBuffer(buffer);
     } catch (error) {
-        if (error.code !== 'ENOENT') {
-            throw new LedgerError(`cannot read ledger: ${error.message}`, null, null, 3);
-        }
-    }
-    if (existing.length > 0) {
-        const records = parseLedgerBuffer(existing);
-        if (records.some((existingRecord) => existingRecord.id === normalized.id)) {
-            throw ledgerError(`duplicate id ${normalized.id}; append rejected before write`, null, 'id');
-        }
+        if (error && error.code === 'ENOENT') existing = [];
+        else if (error instanceof LedgerError) throw error;
+        else throw new LedgerError(`cannot read ledger: ${error.message}`, null, null, 3);
     }
 
-    const line = Buffer.from(`${serializeRecord(normalized)}\n`, 'utf8');
-    const needsSeparator = existing.length > 0 && existing[existing.length - 1] !== 10;
-    const payload = needsSeparator ? Buffer.concat([Buffer.from('\n'), line]) : line;
-
-    let fd;
-    try {
-        ops.mkdirSync(path.dirname(filePath), { recursive: true });
-        fd = ops.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT, 0o600);
-        ops.writeSync(fd, payload, 0, payload.length, null);
-        ops.fsyncSync(fd);
-        ops.closeSync(fd);
-        fd = null;
-    } catch (error) {
-        if (fd !== null) {
-            try { ops.closeSync(fd); } catch {}
-        }
-        throw new LedgerError(`append failed: ${error.message}`, null, null, 3);
+    if (existing.some((existingRecord) => existingRecord.id === normalized.id)) {
+        throw ledgerError(`duplicate id ${normalized.id}; append rejected before write`, null, 'id');
     }
 
-    const rewritten = ops.readFileSync(filePath);
-    parseLedgerBuffer(rewritten);
+    rewriteLedger(filePath, existing.concat(normalized), overrides);
     return normalized;
 }
 
