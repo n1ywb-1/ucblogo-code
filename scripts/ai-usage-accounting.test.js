@@ -376,3 +376,165 @@ test('injected close, flush, rename, and private-mode append failures use exit 3
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('duplicate append leaves ledger bytes unchanged', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const ledger = path.join(dir, 'ledger.jsonl');
+    const record = {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000011',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: 100,
+        credits_used: 5,
+    };
+    core.appendRecord(ledger, record);
+    const before = fs.readFileSync(ledger);
+    assert.throws(() => core.appendRecord(ledger, record), (error) =>
+        error instanceof core.LedgerError && error.field === 'id' && /before write/.test(error.message));
+    assert.deepEqual(fs.readFileSync(ledger), before);
+});
+
+test('malformed, unknown, invalid UTF-8, and NUL ledgers fail specifically', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const ledger = path.join(dir, 'ledger.jsonl');
+
+    fs.writeFileSync(ledger, '{bad json}\n');
+    assert.throws(() => core.readLedger(ledger), (error) =>
+        error instanceof core.LedgerError && error.line === 1 && /malformed JSON/.test(error.message));
+
+    fs.writeFileSync(ledger, '{"schema":"ai-usage-ledger-v1","id":"00000000-0000-4000-8000-000000000012","timestamp":"2026-11-28T00:00:00.000Z","usd_cents":1,"credits_used":1,"extra":true}\n');
+    assert.throws(() => core.readLedger(ledger), (error) =>
+        error instanceof core.LedgerError && error.field === 'extra');
+
+    fs.writeFileSync(ledger, Buffer.from([0x7b, 0x22, 0xff, 0x7d, 0x0a]));
+    assert.throws(() => core.readLedger(ledger), (error) =>
+        error instanceof core.LedgerError && /invalid UTF-8/.test(error.message));
+
+    fs.writeFileSync(ledger, Buffer.from('{"schema":"ai-usage-ledger-v1"}\n\u0000'));
+    assert.throws(() => core.readLedger(ledger), (error) =>
+        error instanceof core.LedgerError && /NUL/.test(error.message));
+});
+
+test('negative, unsafe, and missing update quantities fail without mutation', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const ledger = path.join(dir, 'ledger.jsonl');
+    const record = {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000013',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: 100,
+        credits_used: 5,
+    };
+    core.appendRecord(ledger, record);
+    const before = fs.readFileSync(ledger);
+
+    for (const patch of [
+        { usd_cents: -1 },
+        { usd_cents: Number.MAX_SAFE_INTEGER + 1 },
+        { credits_used: -1 },
+        { credits_used: Number.MAX_SAFE_INTEGER + 1 },
+    ]) {
+        assert.throws(() => core.updateRecord(ledger, record.id, patch), (error) =>
+            error instanceof core.LedgerError && error.field !== null);
+        assert.deepEqual(fs.readFileSync(ledger), before);
+    }
+
+    assert.throws(() => core.updateRecord(ledger, record.id, { extra: 1 }), (error) =>
+        error instanceof core.LedgerError && error.field === 'extra');
+});
+
+test('clearLabel removes only the optional label field', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const ledger = path.join(dir, 'ledger.jsonl');
+    const record = {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000014',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: 100,
+        credits_used: 5,
+        label: 'Planning',
+    };
+    core.appendRecord(ledger, record);
+
+    const cleared = core.updateRecord(ledger, record.id, { clearLabel: true });
+    assert.equal(Object.prototype.hasOwnProperty.call(cleared, 'label'), false);
+    assert.deepEqual(core.readLedger(ledger), [Object.assign({}, record, { label: undefined })].map((value) => {
+        delete value.label;
+        return value;
+    }));
+
+    assert.throws(() => core.updateRecord(ledger, record.id, { label: 'Replacement', clearLabel: true }), core.LedgerError);
+    assert.throws(() => core.updateRecord(ledger, record.id, { clearLabel: false }), core.LedgerError);
+});
+
+test('missing ledgers and unknown updates/deletes never create or mutate ledgers', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const missing = path.join(dir, 'missing.jsonl');
+    const unknown = '00000000-0000-4000-8000-000000000099';
+
+    assert.throws(() => core.updateRecord(missing, unknown, { usd_cents: 1 }), (error) =>
+        error instanceof core.LedgerError && error.message === 'ledger not found');
+    assert.throws(() => core.deleteRecord(missing, unknown), (error) =>
+        error instanceof core.LedgerError && error.message === 'ledger not found');
+    assert.equal(fs.existsSync(missing), false);
+
+    core.appendRecord(missing, {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000015',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: 1,
+        credits_used: 1,
+    });
+    const before = fs.readFileSync(missing);
+    assert.throws(() => core.updateRecord(missing, unknown, { usd_cents: 2 }), /ledger record not found/);
+    assert.throws(() => core.deleteRecord(missing, unknown), /ledger record not found/);
+    assert.deepEqual(fs.readFileSync(missing), before);
+});
+
+test('safe aggregate totals reject unsafe sums', (t) => {
+    const record = {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000016',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: Number.MAX_SAFE_INTEGER,
+        credits_used: Number.MAX_SAFE_INTEGER,
+    };
+    assert.throws(() => core.summarize([record, record]), (error) =>
+        error instanceof core.LedgerError && error.field !== null);
+
+    assert.deepEqual(core.summarize([
+        { ...record, usd_cents: 125, credits_used: 10 },
+        { ...record, usd_cents: 250, credits_used: 20 },
+    ]), { record_count: 2, usd_cents: 375, credits_used: 30, co2_kg: 6 });
+});
+
+test('core operations remain isolated from the repository ledger', (t) => {
+    const originalCwd = process.cwd();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    t.after(() => {
+        process.chdir(originalCwd);
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
+    process.chdir(dir);
+    const tempLedger = path.join(dir, 'isolated.jsonl');
+    const repositoryLedger = path.join(originalCwd, '.ai-usage.jsonl');
+    const existed = fs.existsSync(repositoryLedger);
+    const before = existed ? fs.readFileSync(repositoryLedger) : null;
+
+    core.appendRecord(tempLedger, {
+        schema: core.SCHEMA,
+        id: '00000000-0000-4000-8000-000000000017',
+        timestamp: '2026-11-28T00:00:00.000Z',
+        usd_cents: 1,
+        credits_used: 1,
+    });
+
+    assert.equal(fs.existsSync(tempLedger), true);
+    assert.equal(fs.existsSync(repositoryLedger), existed);
+    if (existed) assert.deepEqual(fs.readFileSync(repositoryLedger), before);
+});
