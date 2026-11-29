@@ -322,7 +322,7 @@ test('human show is a deterministic Show label while JSON show is record JSON', 
     const id = '00000000-0000-4000-8000-000000000001';
     const human = run(['show', id, '--file', ledger]);
     assert.equal(human.status, 0, human.stderr);
-    assert.equal(human.stdout, 'Show\n');
+    assert.match(human.stdout, /^Show: 2026-11-28T00:00:00\.000Z \$1\.25 10 credits 2\.0 kg Planning /);
 
     const json = run(['show', id, '--file', ledger, '--json']);
     assert.equal(json.status, 0, json.stderr);
@@ -537,4 +537,51 @@ test('core operations remain isolated from the repository ledger', (t) => {
     assert.equal(fs.existsSync(tempLedger), true);
     assert.equal(fs.existsSync(repositoryLedger), existed);
     if (existed) assert.deepEqual(fs.readFileSync(repositoryLedger), before);
+});
+
+test('bounded repair JSON, formatting, show, and option-value regressions', (t) => {
+    const { ledger, run } = cliTestEnv(t);
+
+    assert.equal(core.formatDollars(Number.MAX_SAFE_INTEGER), '$90071992547409.91');
+    assert.equal(core.withDerived({ credits_used: 11 }).co2_kg, 2.2);
+
+    writeSeed(ledger);
+
+    for (const args of [
+        ['validate', '--file', ledger, '--json', '--json'],
+        ['show', '00000000-0000-4000-8000-000000000001', '--file', ledger, '--json', '--json'],
+        ['unknown', '--json'],
+    ]) {
+        const result = run(args);
+        assert.ok([1, 2].includes(result.status));
+        assert.equal(result.stderr, '');
+        const error = JSON.parse(result.stdout);
+        assert.equal(error.status, 'error');
+        assert.equal(error.exitCode, result.status);
+        assert.equal(typeof error.message, 'string');
+    }
+
+    fs.writeFileSync(ledger, '\n');
+    const malformed = run(['validate', '--file', ledger, '--json']);
+    assert.equal(malformed.status, 1);
+    assert.equal(malformed.stderr, '');
+    assert.equal(JSON.parse(malformed.stdout).status, 'error');
+
+    fs.writeFileSync(ledger, '');
+    const id = '00000000-0000-4000-8000-000000000001';
+    const human = run(['show', id, '--file', ledger]);
+    assert.equal(human.status, 1);
+
+    writeSeed(ledger);
+    const labelJson = run(['--json', 'list', '--file', ledger, '--label', '--json']);
+    assert.equal(labelJson.status, 0, labelJson.stderr);
+    assert.deepEqual(JSON.parse(labelJson.stdout), []);
+
+    const labelFile = run(['list', '--file', ledger, '--label', 'Planning']);
+    assert.equal(labelFile.status, 0, labelFile.stderr);
+    assert.match(labelFile.stdout, /Planning/);
+
+    const show = run(['show', id, '--file', ledger]);
+    assert.equal(show.status, 0, show.stderr);
+    assert.match(show.stdout, /^Show: 2026-11-28T00:00:00\.000Z \$1\.25 10 credits 2\.0 kg Planning /);
 });
