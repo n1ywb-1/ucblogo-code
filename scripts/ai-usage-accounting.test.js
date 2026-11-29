@@ -293,26 +293,23 @@ test('ENOTDIR ledger reads use file-system exit 3', (t) => {
     assert.equal(result.status, 3);
 });
 
-test('script-relative ledger resolution and repository isolation', () => {
-    const repositoryLedger = path.join(path.dirname(__dirname), '.ai-usage.jsonl');
-    const before = fs.existsSync(repositoryLedger)
-        ? fs.readFileSync(repositoryLedger)
-        : null;
-
-    assert.equal(core.resolveLedger(undefined), repositoryLedger);
-
-    const script = path.join(__dirname, 'ai-usage-accounting.js');
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-repo-isolation-'));
-    try {
-        const result = spawnSync(process.execPath, [script, 'validate'], { encoding: 'utf8', cwd });
-        assert.equal(result.status, 0);
-        assert.equal(result.stdout, 'Valid: 0 records\n');
-    } finally {
-        fs.rmSync(cwd, { recursive: true, force: true });
-    }
-
-    if (before === null) assert.equal(fs.existsSync(repositoryLedger), false);
-    else assert.equal(fs.readFileSync(repositoryLedger).equals(before), true);
+test('script-relative ledger resolution and repository isolation', (t) => {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-script-'));
+    const scriptsDir = path.join(tempRoot, 'scripts');
+    const otherCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-cwd-'));
+    t.after(() => {
+        fs.rmSync(tempRoot, { recursive: true, force: true });
+        fs.rmSync(otherCwd, { recursive: true, force: true });
+    });
+    fs.mkdirSync(scriptsDir);
+    const copiedScript = path.join(scriptsDir, 'ai-usage-accounting.js');
+    fs.copyFileSync(path.join(__dirname, 'ai-usage-accounting.js'), copiedScript);
+    const ledger = path.join(tempRoot, '.ai-usage.jsonl');
+    const result = spawnSync(process.execPath, [copiedScript, 'add', '--usd-cents', '125', '--credits-used', '10', '--timestamp', '2026-11-28T18:26:23.123Z'], { encoding: 'utf8', cwd: otherCwd });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Added [0-9a-f-]+\n$/);
+    assert.equal(fs.existsSync(ledger), true);
+    assert.equal(fs.readFileSync(ledger, 'utf8').trim().length > 0, true);
 });
 
 test('human show is a deterministic Show label while JSON show is record JSON', (t) => {
@@ -516,16 +513,15 @@ test('safe aggregate totals reject unsafe sums', (t) => {
 test('core operations remain isolated from the repository ledger', (t) => {
     const originalCwd = process.cwd();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-core-'));
+    const otherCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-usage-other-cwd-'));
     t.after(() => {
         process.chdir(originalCwd);
         fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(otherCwd, { recursive: true, force: true });
     });
-    process.chdir(dir);
-    const tempLedger = path.join(dir, 'isolated.jsonl');
-    const repositoryLedger = path.join(originalCwd, '.ai-usage.jsonl');
-    const existed = fs.existsSync(repositoryLedger);
-    const before = existed ? fs.readFileSync(repositoryLedger) : null;
 
+    const tempLedger = path.join(dir, 'isolated.jsonl');
+    process.chdir(otherCwd);
     core.appendRecord(tempLedger, {
         schema: core.SCHEMA,
         id: '00000000-0000-4000-8000-000000000017',
@@ -535,8 +531,8 @@ test('core operations remain isolated from the repository ledger', (t) => {
     });
 
     assert.equal(fs.existsSync(tempLedger), true);
-    assert.equal(fs.existsSync(repositoryLedger), existed);
-    if (existed) assert.deepEqual(fs.readFileSync(repositoryLedger), before);
+    assert.equal(core.readLedger(tempLedger).length, 1);
+    assert.equal(fs.existsSync(path.join(otherCwd, path.basename(tempLedger))), false);
 });
 
 test('bounded repair JSON, formatting, show, and option-value regressions', (t) => {
