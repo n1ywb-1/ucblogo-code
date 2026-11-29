@@ -269,4 +269,19 @@ This log is manually maintained. This change creates no parser, lock script, hoo
 - `Residual risks/limits: The plan is chat-only and has no repository SHA-256 artifact. It does not authorize implementation or resolve every future CLI edge case. No independent implementation review or test evidence exists yet.`
 - `Supersedes: QA-2026-11-28-009`
 
-<!-- Co-authored by GitHub Copilot. Scope: minimal AI usage accounting draft-plan approval. Model: MAI Code 2 Flash; reasoning-effort setting unavailable. Elapsed wall-clock time: 13m20s, partial since review began; excludes final log edit and validation. Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs. -->
+## `QA-2026-11-29-001 — Package commit was cherry-picked into the wrong worktree`
+
+- `UTC timestamp: 2026-11-29T03:28:09Z`
+- `Task/session: AI usage accounting MVP package integration`
+- `Stage/scope: Integration ownership and process control`
+- `Check type: Independent QA process review`
+- `Owner/checker: GitHub Copilot`
+- `Result: FAIL`
+- `Target revision/artifact: Intended target: isolated worktree /tmp/copilot/AI-ACC-MVP/INT-1; mistaken commit 1cd59c952db9c075b281a2f912d149da07874bba; package commit eee2adb01d23cf88bda92a60d55748ea8179c560`
+- `Commands/method: Read-only repository and worktree-state verification at 2026-11-29T03:28:09Z`
+- `Evidence: The package commit was mistakenly applied to /home/jeff/ucblogo-code on branch wasm, creating local commit 1cd59c952db9c075b281a2f912d149da07874bba containing package.json only. The intended cherry-pick target was the isolated worktree /tmp/copilot/AI-ACC-MVP/INT-1. No push occurred.`
+- `Findings/corrections: The terminal cwd/worktree identity was not checked immediately before the cherry-pick, constituting an integration worktree-ownership failure. This is an escaped process defect and Andon event; work stopped. The human reset branch wasm to b6941a93a6072e498a93b9a701bf77e9cef5fa68 and reverted package.json. Verification at 2026-11-29T03:28:09Z confirmed only 3 untracked approved planning artifacts and no package.json diff remain. Resume only in the isolated worktree after this QA evidence.`
+- `Residual risks/limits: The package commit may be recoverable, but is not integrated in the isolated target. Future integration shall verify the worktree path and HEAD before any history-changing operation.`
+- `Supersedes: None`
+
+<!-- Co-authored by GitHub Copilot. Scope: AI usage accounting integration process defect. Model: MAI Code 2 Flash; reasoning effort unavailable. Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs. -->
