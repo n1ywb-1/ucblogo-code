@@ -146,7 +146,12 @@ function appendRecord(filePath, record, overrides = {}) {
             throw new LedgerError(`cannot read ledger: ${error.message}`, null, null, 3);
         }
     }
-    if (existing.length > 0) parseLedgerBuffer(existing);
+    if (existing.length > 0) {
+        const records = parseLedgerBuffer(existing);
+        if (records.some((existingRecord) => existingRecord.id === normalized.id)) {
+            throw ledgerError(`duplicate id ${normalized.id}; append rejected before write`, null, 'id');
+        }
+    }
 
     const line = Buffer.from(`${serializeRecord(normalized)}\n`, 'utf8');
     const needsSeparator = existing.length > 0 && existing[existing.length - 1] !== 10;
@@ -207,11 +212,29 @@ function rewriteLedger(filePath, records, overrides = {}) {
 }
 
 function updateRecord(filePath, id, patch) {
+    if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) throw ledgerError('update patch must be an object', null, null);
+
+    const patchKeys = new Set(['usd_cents', 'credits_used', 'timestamp', 'label', 'clearLabel']);
+    for (const key of Object.keys(patch)) {
+        if (!patchKeys.has(key)) throw ledgerError(`unknown field: ${key}`, null, key);
+    }
+
+    const hasClearLabel = Object.prototype.hasOwnProperty.call(patch, 'clearLabel');
+    const hasLabel = Object.prototype.hasOwnProperty.call(patch, 'label');
+    if (hasClearLabel && hasLabel) throw ledgerError('label and clearLabel are mutually exclusive', null, 'label');
+    if (hasClearLabel && patch.clearLabel !== true) throw ledgerError('clearLabel must be true', null, 'clearLabel');
+
     const records = readLedgerRequired(filePath);
     const index = records.findIndex((record) => record.id === id);
     if (index === -1) throw new LedgerError('ledger record not found', null, null, 1);
 
-    const updated = Object.assign({}, records[index], patch);
+    const updated = Object.assign({}, records[index]);
+    for (const key of ['usd_cents', 'credits_used', 'timestamp']) {
+        if (Object.prototype.hasOwnProperty.call(patch, key)) updated[key] = patch[key];
+    }
+    if (hasClearLabel || (hasLabel && patch.label === null)) delete updated.label;
+    else if (hasLabel) updated.label = patch.label;
+
     validateRecord(updated, null);
     const replacement = records.slice();
     replacement[index] = updated;
@@ -235,8 +258,20 @@ function withDerived(record) {
 }
 
 function summarize(records) {
-    const totalUsd = records.reduce((sum, record) => sum + record.usd_cents, 0);
-    const totalCredits = records.reduce((sum, record) => sum + record.credits_used, 0);
+    const totalUsd = records.reduce((sum, record) => {
+        const total = sum + record.usd_cents;
+        if (!Number.isSafeInteger(total) || total < 0) {
+            throw ledgerError('aggregate usd_cents exceeds safe integer range', null, 'usd_cents');
+        }
+        return total;
+    }, 0);
+    const totalCredits = records.reduce((sum, record) => {
+        const total = sum + record.credits_used;
+        if (!Number.isSafeInteger(total) || total < 0) {
+            throw ledgerError('aggregate credits_used exceeds safe integer range', null, 'credits_used');
+        }
+        return total;
+    }, 0);
     return {
         record_count: records.length,
         usd_cents: totalUsd,
