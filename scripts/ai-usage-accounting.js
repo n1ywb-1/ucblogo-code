@@ -232,8 +232,13 @@ function deleteRecord(filePath, id) {
     return { deleted: true, id };
 }
 
+function co2Kg(creditsUsed) {
+    const tenths = BigInt(creditsUsed) * 2n;
+    return Number(tenths) / 10;
+}
+
 function withDerived(record) {
-    return Object.assign({}, record, { co2_kg: record.credits_used * 0.2 });
+    return Object.assign({}, record, { co2_kg: co2Kg(record.credits_used) });
 }
 
 function summarize(records) {
@@ -255,7 +260,7 @@ function summarize(records) {
         record_count: records.length,
         usd_cents: totalUsd,
         credits_used: totalCredits,
-        co2_kg: totalCredits * 0.2,
+        co2_kg: co2Kg(totalCredits),
     };
 }
 
@@ -313,15 +318,28 @@ function extractGlobalOptions(argv) {
     let json = false;
     let help = false;
     let fileOverride;
+    let jsonCount = 0;
+    let helpCount = 0;
     const fileCount = argv.filter((arg) => arg === '--file').length;
     if (fileCount > 1) usageError('--file may be specified only once');
 
+    const valueOptions = new Set(['--usd-cents', '--credits-used', '--timestamp', '--label', '--since', '--until']);
     const remaining = [];
     for (let i = 0; i < argv.length; i += 1) {
         const arg = argv[i];
-        if (arg === '--json') {
+        if (valueOptions.has(arg)) {
+            remaining.push(arg);
+            if (i + 1 < argv.length) {
+                remaining.push(argv[i + 1]);
+                i += 1;
+            }
+        } else if (arg === '--json') {
+            jsonCount += 1;
+            if (jsonCount > 1) usageError('--json may be specified only once');
             json = true;
         } else if (arg === '--help') {
+            helpCount += 1;
+            if (helpCount > 1) usageError('--help may be specified only once');
             help = true;
         } else if (arg === '--file') {
             if (i + 1 >= argv.length) usageError('--file requires an absolute path');
@@ -356,12 +374,15 @@ function parseCommandOptions(argv) {
 }
 
 function formatDollars(cents) {
-    return `$${(cents / 100).toFixed(2)}`;
+    const centsBig = BigInt(cents);
+    const dollars = centsBig / 100n;
+    const remainder = centsBig % 100n;
+    return `$${dollars}.${remainder.toString().padStart(2, '0')}`;
 }
 
 function formatHumanRecord(record) {
     const label = Object.prototype.hasOwnProperty.call(record, 'label') ? record.label : '(none)';
-    return `${record.timestamp} ${formatDollars(record.usd_cents)} ${record.credits_used} credits ${(record.credits_used * 0.2).toFixed(1)} kg ${label} ${record.id}`;
+    return `${record.timestamp} ${formatDollars(record.usd_cents)} ${record.credits_used} credits ${co2Kg(record.credits_used).toFixed(1)} kg ${label} ${record.id}`;
 }
 
 function printJson(value) {
@@ -380,12 +401,27 @@ function printError(error) {
 }
 
 function jsonError(error) {
-    const result = { status: 'error', message: error instanceof Error ? error.message : String(error) };
-    if (error instanceof LedgerError) {
+    const ledgerError = error instanceof LedgerError;
+    const result = {
+        status: 'error',
+        exitCode: ledgerError ? error.exitCode : 4,
+        message: error instanceof Error ? error.message : String(error),
+    };
+    if (ledgerError) {
         if (error.line !== null) result.line = error.line;
         if (error.field !== null) result.field = error.field;
     }
     printJson(result);
+}
+
+function argvRequestsJson(argv) {
+    const valueOptions = new Set(['--usd-cents', '--credits-used', '--timestamp', '--label', '--since', '--until', '--file']);
+    for (let i = 0; i < argv.length; i += 1) {
+        const arg = argv[i];
+        if (valueOptions.has(arg)) i += 1;
+        else if (arg === '--json') return true;
+    }
+    return false;
 }
 
 function resolveLedger(fileOverride) {
@@ -464,7 +500,7 @@ function runCli(argv) {
         const record = records.find((item) => item.id === id);
         if (!record) throw new LedgerError('ledger record not found', null, null, 1);
         if (global.json) printJson(withDerived(record));
-        else process.stdout.write('Show\n');
+        else process.stdout.write(`Show: ${formatHumanRecord(record)}\n`);
         return 0;
     }
 
@@ -569,6 +605,8 @@ module.exports = {
     canonicalTimestamp,
     canonicalUuid,
     resolveLedger,
+    co2Kg,
+    formatDollars,
 };
 
 if (require.main === module) {
@@ -578,11 +616,12 @@ if (require.main === module) {
     } catch (error) {
         if (error instanceof LedgerError) {
             exitCode = error.exitCode;
-            if (process.argv.slice(2).includes('--json') && exitCode === 1) jsonError(error);
+            if (argvRequestsJson(process.argv.slice(2))) jsonError(error);
             else printError(error);
         } else {
             exitCode = 4;
-            process.stderr.write(`internal error: ${error instanceof Error ? error.message : String(error)}\n`);
+            if (argvRequestsJson(process.argv.slice(2))) jsonError(error);
+            else process.stderr.write(`internal error: ${error instanceof Error ? error.message : String(error)}\n`);
         }
     }
     process.exitCode = exitCode;
