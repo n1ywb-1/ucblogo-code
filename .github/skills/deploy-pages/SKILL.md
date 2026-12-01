@@ -1,7 +1,8 @@
 ---
+name: deploy-pages
 description: "Release the Web Edition to GitHub Pages by pushing a pN tag, then verify the live site bytes."
+disable-model-invocation: true
 argument-hint: "Tag to publish (for example p53); leave blank to propose the next one"
-agent: "agent"
 ---
 Release the Web Edition to GitHub Pages following [CI and deploy](../skills/ucb-logo-build-deploy/references/ci-and-deploy.md#releasing).
 

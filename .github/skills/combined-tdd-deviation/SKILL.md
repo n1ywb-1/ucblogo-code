@@ -1,8 +1,8 @@
 ---
+name: combined-tdd-deviation
 description: "Use approved task-scoped combined-TDD deviation prompts for Implement Changes with isolated Worker worktrees."
-name: "Combined TDD Deviation"
+disable-model-invocation: true
 argument-hint: "Provide task ID, approved revisions, paths, checks, base revision, and integration owner."
-agent: "agent"
 ---
 # Combined-TDD Deviation Prompts
 

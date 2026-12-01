@@ -1,7 +1,8 @@
 ---
+name: triage-ci
 description: "Triage a failing GitHub Actions run for this repo: find the failing job and step, read the log, and separate source failures from environment or harness causes."
+disable-model-invocation: true
 argument-hint: "Run ID or URL; leave blank to use the most recent failed run"
-agent: "agent"
 ---
 Triage a failing CI run.
 
