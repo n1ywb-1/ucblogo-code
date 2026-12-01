@@ -31,3 +31,29 @@ ignore runjs "|FS.chdir('/')| load "tests/test.lg
 ```
 
 It changes the VFS working directory and ends with `bye`, terminating Logo. Prefer a dedicated test session, distinguish post-exit loader errors from test results, and inspect current failure aggregation/OOP exclusions before claiming success.
+
+## Native wx/Xvfb Logo suites
+
+For native wxWidgets validation, use the repository CI shape: configure wx and build the Logo binary, set `LOGOLIB`, and run the suite under `xvfb-run`:
+
+```text
+LOGOLIB=<absolute-worktree>/logolib \
+xvfb-run -e /dev/stdout --auto-servernum \
+  <absolute-worktree>/ucblogo <absolute-worktree>/tests/UnitTests.lg - \
+  -f <absolute-result-path> -x
+```
+
+A missing result file means the suite did not produce graded evidence, even if `xvfb-run` or `timeout` exited. Check in this order:
+
+1. Verify the isolated binary is fresh, wx-linked, and ASAN-linked when ASAN is the target profile.
+2. Verify `LOGOLIB` points to the isolated worktree's `logolib` directory.
+3. Use an absolute `-f` result path that is not inside a build/test directory that will be removed.
+4. Preserve the result file until `grep`/`awk` grading completes.
+5. Distinguish result timeout (`124`) from suite failure. Timeout means no usable result was produced; do not infer pass or fail from a process exit alone.
+6. Read individual `Ok`, `Failed`, and `Error` lines. Grade the file with the CI rule, requiring at least one test line and no non-`Ok` result:
+
+```text
+awk '/\.\.\./ && ! /Ok$/ { failed=1 } /\.\.\./ { count++ } END { if (count == 0 || failed) exit 1 }' <absolute-result-path>
+```
+
+For a GUI suite, keep Xvfb keymap/xkbcomp warnings separate from Logo and ASAN failures. Those warnings do not prove or disprove suite correctness. Focused dot-prefixed primitives can be checked by direct stdin output, but the complete suite and result file remain the authoritative grade.
