@@ -3,6 +3,8 @@
 > **Status:** Planning artifact. It does not authorize branch creation, edits,
 > commits, merges, pushes, pull requests, builds, or releases. Implementation
 > begins only after the maintainer approves the selected scope.
+>
+> **Roadmap relationship:** This is a historical ASAN-specific reduction plan for upstream work. The source of truth now defines the frozen `wasm` snapshot, audit-only Phase 0, test/CI/CD-only Phase 1, and later implementation backports. It does not replace or imply a continuing `wasm` branch.
 
 ## Objective
 

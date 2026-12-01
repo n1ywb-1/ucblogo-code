@@ -1,3 +1,7 @@
+# Historical PR #268 Description and Frozen-Snapshot Evidence
+
+> **Historical status:** This file describes the snapshot at PR #268 time and is evidence for the frozen-snapshot audit, not an implementation order or claim that master needs native backport work. Use `wasm-upstream-integration.md` for current Phase 0/1 sequencing.
+
 ## Web Edition (WASM): impact on the wx and Unix terminal builds
 
 Base is `f0ca245`, the current `master` tip. The Web Edition itself is described in `webedition.md`. This description covers only what the branch changes for the legacy builds and how that was checked.
@@ -18,7 +22,7 @@ Fourteen shared C files that native builds compile have changed: `coms.c eval.c 
 
 | Area | Change | Native effect |
 |---|---|---|
-| `term.c` | Native terminal backend restored. The web terminal moved to `webterm.c`. `Makefile.am` links exactly one terminal backend. | Terminal-only builds use `term.c`. wx still uses `wxterm.c`. |
+| `term.c` | Native terminal implementation is included in the frozen snapshot. The web terminal moved to `webterm.c`. `Makefile.am` links exactly one terminal backend. | Terminal-only builds use `term.c`. wx still uses `wxterm.c`. |
 | `print.c` | Ordinary word output goes through `html_print_char()`. | Escaping happens only for `stdout` when a browser DOM exists. Otherwise it is `print_char`, unchanged. |
 | `logo.h`, `logodata.c`, `mem.c` | New `HTML_STRING` node type (`NT_HTML` bit) with a GC sweep case. | The type exists on every build. Output is not rendered as HTML on wx. |
 | `init.c` | New primitive `htmlstring`, not guarded. | A new Logo word on all platforms. |
@@ -30,7 +34,7 @@ Fourteen shared C files that native builds compile have changed: `coms.c eval.c 
 | Build system | `configure.ac` and `Makefile.am`. | See open items. |
 | `tests/UnitTests.lg` | Loads suites as `tests/UnitTests-*.lg`. It skips OOP when `kindof` is absent, tracks failures, and prints the error text. | Run it from the repo root. |
 
-### How the risk was retired
+### How the snapshot evidence was checked
 
 CI (`.github/workflows/ci.yaml`) triggers on PRs to `master` and runs three native jobs. Each grades every individual result and fails on a missing report.
 1. **wx** (`--enable-wx --enable-objects --enable-gitid`, under Xvfb):
@@ -41,7 +45,7 @@ CI (`.github/workflows/ci.yaml`) triggers on PRs to `master` and runs three nati
    - It runs the full Logo unit suite.
    - It checks that literal terminal output has no HTML entities.
    - It runs `tests/native/pty_terminal.py`, which has 13 checks:
-     - termios restored after char-mode reads and on normal exit
+     - termios preserved after char-mode reads and on normal exit
      - Ctrl-C returns to the prompt
      - xterm `cleartext`, `setcursor` and `setmargins` sequences
      - `TERM=dumb` and unset
@@ -75,7 +79,7 @@ Local results (GCC 13.3, `-O2`, which is CI's native default):
 ### Open items
 
 - `keyp` regression: the `#endif /* wx */` move in `files.c` `lkeyp` removes the file-stream path for wx and web.
-- `term.c` is the pre-#213 file. It restores the WIN32 and sgtty branches that #213 removed, along with the termios path.
+- `term.c` is the pre-#213 file. It includes the WIN32 and sgtty branches that #213 removed, along with the termios path.
 - The package version string is `6.2.5-WASM` for every build.
 - `make` no longer runs `regenerate-help-index`, so run it explicitly (CI does).
 - `--enable-gitid` now uses `git describe --tags --always --dirty`.

@@ -64,4 +64,4 @@ Known failure: native terminal builds on `ubuntu-26.04` (glibc without `struct t
 - [Browser and Node CI](../../../../docs/plans/browser-node-ci.md)
 - [Emscripten upgrade](../../../../docs/plans/emscripten-upgrade.md)
 - [TestCafe consolidation](../../../../docs/plans/testcafe-consolidation.md)
-- [Native build restoration](../../../../docs/plans/native-build-restoration.md)
+- [Historical native build evidence](../../../../docs/plans/historical-native-build-evidence.md)

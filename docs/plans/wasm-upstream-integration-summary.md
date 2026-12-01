@@ -1,74 +1,74 @@
-# Executive Summary: Integrating the Web Edition into `master`
+# Executive Summary: Backporting the Frozen Web Edition into `master`
 
-> **Status:** Approved on 2026-11-21. This is the maintainer-facing summary of `wasm-upstream-integration.md`, the planning source of truth on the `wasm` branch. Implementation remains delayed pending explicit upstream maintainer approval.
+> **Status:** Revised 2026-12-01. This is the maintainer-facing summary of `wasm-upstream-integration.md`, the frozen-snapshot backport source of truth.
 
 ## Goal
 
-Move the intentional work from the `wasm` branch into `jrincayc/ucblogo-code:master` through small, independently reviewable PRs. Splitting the branch is a means to complete upstream adoption—not the goal itself.
+Incrementally backport the intentional functionality of the frozen `wasm` snapshot into `jrincayc/ucblogo-code:master` through small, independently reviewable PRs. Master is the healthy integration target; `wasm` is not an ongoing development branch.
+
+The integration credibility comes from disciplined scope, fresh evidence, commented tests, surgical C diffs, and PRs that answer one clear review question.
+
+## Backport priority
+
+1. **Dispose of ASAN integration separately.** PR #283 predates this plan and is currently upstream work. It is a historical ASAN exception, not a template for future PR history.
+2. **Phase 1: backport test and CI/CD insurance.** Add Logo unit coverage, memory/GC/ASAN coverage where approved, PTY and wx smoke coverage, deterministic baselines, minimum build/toolchain plumbing, and individual result grading.
+3. **Later phases: backport implementation.** Land shared C/build compatibility, the WASM skeleton, runtime, UI, persistence, PWA, deployment, documentation, and remaining capabilities in small master-based PRs.
 
 ## Approach
 
-### 1. Establish a controlled baseline
+### 1. Phase 0 audits the frozen snapshot
 
-Record specific `master` and `wasm` commit IDs, inventory the diff by meaningful hunk, and map dependencies. New commits on `wasm` will be tracked while the PR series is underway, preventing the integration backlog from changing invisibly.
+Record master and snapshot SHAs, PR states, and the complete hunk/dependency inventory. Capture fresh baseline evidence and build a static convergence ledger. Phase 0 creates no PR and tracks no ongoing `wasm` commits.
 
-### 2. Restore and protect legacy builds first
+### 2. Phase 1 adds test/CI/CD insurance
 
-On a private branch based on `master`, repair the wx and Unix terminal builds and restore their regression coverage:
+After PR #283 disposition, the next PRs should maximize useful regression coverage with the minimum maintainable infrastructure:
 
-- terminal and wx unit suites;
-- terminal PTY checks;
-- wx smoke tests with screenshots and visual diffs;
-- native CI with explicit result grading.
+- expanded Logo unit cases for wx and Unix console;
+- memory/GC/ASAN and allocation-heavy cases where approved;
+- PTY and wx smoke infrastructure;
+- CI-owned baselines;
+- individual result grading and visible failure reporting;
+- only the build/toolchain plumbing required to run tests.
 
-Files not already present on `master`, particularly the PTY and wx smoke infrastructure and screenshot baselines, will require explicit approval.
+Phase 1 contains no C behavior, runtime, UI, PWA, deployment, or generated-artifact implementation. A test that reveals a defect opens a separate later implementation PR.
 
-Native validation and integration are limited to wx and Unix terminal only.
+### 3. Later phases backport implementation
 
-The complete legacy integration branch must pass in a fresh checkout before any PR is opened.
+C/shared compatibility, the WASM walking skeleton, runtime lifecycle, bridge, graphics, persistence, UI, tooling, PWA, deployment, and docs move to later capability-sized phases.
 
-### 3. Derive small PRs from the validated result
+### 4. Preserve scope and rationale
 
-The private integration branch serves as the source of truth, but it will not become a PR. It will be divided into independently valid units such as:
+Every PR explains the overall purpose and each meaningful semantic block:
 
-1. Native test infrastructure and CI
-2. Platform guards and build selection
-3. Terminal backend restoration
-4. Native I/O compatibility
-5. GC and stack-root contracts
-6. Small independent defensive fixes
+- problem and necessity;
+- Web Edition versus general UCBLogo purpose;
+- affected legacy invariant;
+- fresh evidence; and
+- excluded neighboring work.
 
-Each PR will target `master` or a named predecessor, contain one coherent review question, and build and pass its relevant tests by itself.
+General UCBLogo improvements are not hidden inside ASAN or test PRs. An unrelated fix is separate unless explicitly accepted.
 
-### 4. Add the Web Edition incrementally
+### 5. Keep C surgical and scope QA strict
 
-After the native baseline is accepted, the remaining work will be introduced in reviewable vertical slices:
+C backports preserve line endings and whitespace and exclude unrelated cleanup or formatting. More than one substantive semantic set is a warning; mandatory test/build/CI support may remain coupled, but unrelated implementation behavior must move to a later PR.
 
-- shared interpreter and build compatibility;
-- a minimal browser and Node WebAssembly build;
-- asynchronous runtime/input lifecycle;
-- Logo/JavaScript bridge;
-- Web graphics;
-- filesystem and persistence;
-- terminal, editor, Help, settings, accessibility, and other UI features;
-- Web tests, CI, packaging, PWA, deployment, and documentation.
+Before submission, compare the stated scope against the complete raw diff and commit history.
 
-Shared-interpreter PRs will rerun native tests. Web PRs will validate their actual browser and Node runtimes; build success alone will not count.
+## Maintainer value
 
-### 5. Preserve ongoing development and prove convergence
+The sequence establishes upstream confidence before implementation backports: observable regression coverage, small review units, documented test intent, and a static convergence ledger for the frozen snapshot.
 
-Every new `wasm` commit will be classified as part of a pending PR, a follow-up to merged work, a future feature, or an intentional exclusion. At the final checkpoint, the remaining branch diff will be audited so every intentional change is accounted for.
-
-## Completion Criteria
+## Completion criteria
 
 The effort is complete when:
 
-- `master` reliably builds and tests wx, Unix terminal, browser WebAssembly, and Node WebAssembly targets;
-- intended Web features, tests, documentation, tooling, and deployment support have landed;
-- no unexplained `wasm` delta remains;
-- PR #268 is retired or marked superseded by the accepted PR series;
-- `master` becomes the canonical integrated source.
+- ASAN integration is merged or superseded;
+- Phase 1 test/CI/CD insurance is merged or explicitly deferred;
+- master contains incremental C, runtime, UI, persistence, tooling, PWA, deployment, and documentation backports;
+- native and Web targets are green;
+- no frozen-snapshot capability remains unexplained;
+- PR #268 is superseded or explicitly retired when upstream scope warrants it;
+- master is the canonical integrated source.
 
-This approach gives the maintainer small, testable decisions while treating complete upstream adoption—not temporary branch splitting—as the endpoint.
-
-<!-- Co-authored by GitHub Copilot. Scope: approved executive summary of the WASM upstream integration roadmap. Model: MAI Code 2; reasoning-effort setting unavailable. Task wall-clock time: 4m 10s partial measured interval (2026-11-21T16:49:45Z to 2026-11-21T16:53:55Z). Energy (kWh) and CO2: unavailable; no measured data or defensible estimation inputs available. -->
+<!-- Co-authored by GitHub Copilot. Scope: frozen-WASM upstream backport executive summary. Model: MAI Code 2 Flash; reasoning-effort setting unavailable. -->

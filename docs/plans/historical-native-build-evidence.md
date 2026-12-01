@@ -1,13 +1,15 @@
-# Project Plan: Restore wx And Terminal Builds
+# Historical Evidence: Native wx And Terminal Builds
 
-Status: Native restoration is complete with one accepted known failure: `Tests.File.LiteralDribble` is reported as missing by the Node/browser graders because dribble output is concatenated with its `Ok` status. Fresh Chrome reports an Asyncify shutdown abort after the suite has printed all results. This test is intentionally left unchanged per maintainer direction. Native CI/docs and isolated production Web validation are complete; Node terminal split and wx HTML rendering remain deferred.
+> **Historical status:** This 2026-11-14 document records the earlier native build investigation and evidence. Master is the healthy integration baseline and the `wasm` branch is now frozen. It is not a current backport proposal or Phase 1 implementation plan. Use the frozen-snapshot roadmap in `wasm-upstream-integration.md` for current sequencing.
+
+Status: Historical native evidence complete with one accepted known failure: `Tests.File.LiteralDribble` is reported as missing by the Node/browser graders because dribble output is concatenated with its `Ok` status. Fresh Chrome reports an Asyncify shutdown abort after the suite has printed all results. This test was intentionally left unchanged per maintainer direction. Native CI/docs and isolated production Web validation were complete; Node terminal split and wx HTML rendering remained deferred.
 Date: 2026-11-14
 
 ## Objective
 
-Restore native wxWidgets and terminal-only UCB Logo builds on the `wasm` branch
-while preserving Web Edition behavior. Completion requires working native
-behavior and regression coverage, not just successful compilation.
+Document native wxWidgets and terminal-only UCB Logo backport evidence on the frozen
+`wasm` snapshot while preserving Web Edition behavior. Completion requires working
+native behavior and regression coverage, not just successful compilation.
 
 This document records the agreed plan. Saving it does not authorize application
 changes, dependency installation, configuration, builds, or tests.
@@ -21,8 +23,8 @@ may appear when native builds run.
 - [Makefile.am](../../Makefile.am) already separates native and web entry points,
   adapters, graphics, and terminal backends. Preserve that structure rather than
   rewriting the platform layer.
-- Restore both wx and terminal-only builds as part of this project. Terminal
-  restoration is not a deferred follow-up.
+- Document both wx and terminal-only build evidence as part of this project.
+  Terminal native compatibility was not a deferred follow-up.
 - Preserve Logo semantics, native event/signal handling, GC rooting, and the web
   Asyncify contract. Do not introduce blanket native web stubs to hide accidental
   dependencies.
@@ -53,7 +55,7 @@ may appear when native builds run.
 | Web scheduler state | [main.c](../../main.c#L133) writes `yield_enabled`, defined only in [weblib.c](../../weblib.c#L27). | Remove or guard web-only state changes in the native entry point; adding an extern alone is insufficient. |
 | Native stack scanning | [mem.c](../../mem.c#L558) defines one-argument `mark_stack`, but [mem.c](../../mem.c#L810) passes two arguments on the native path. | Reconcile the native call with the current scanner contract, retaining native register spilling and stack-root initialization. |
 | Text semantics | [print.c](../../print.c#L116) HTML-escapes characters and ordinary word printing uses the helper without a platform distinction. | Preserve literal ordinary text, file output, and string construction while evaluating intentional HTML rendering on wx. Select escaping by output contract rather than treating all native output as plain or all wx output as HTML. |
-| Terminal backend | [term.c](../../term.c) has unguarded Emscripten dependencies and browser operations replacing or commenting out native terminal functionality. wx excludes this file, but terminal-only builds require it. | Rename the current implementation to `webterm.c` and restore legacy `term.c` for non-web, non-wx builds. Evaluate whether Node.js and browsers should share the web backend or use separate terminal files. |
+| Terminal backend | [term.c](../../term.c) has unguarded Emscripten dependencies and browser operations replacing or commenting out native terminal functionality. wx excludes this file, but terminal-only builds require it. | Rename the current implementation to `webterm.c` and assess a backport candidate for the pre-port `term.c` implementation on non-web, non-wx builds. Evaluate whether Node.js and browsers should share the web backend or use separate terminal files. |
 
 Line references describe the audit snapshot and should be rechecked when work
 starts. Shared HTML references include [logodata.c](../../logodata.c#L399),
@@ -100,7 +102,7 @@ authorization to begin implementation now.
 | Subagent | Assignment And File Ownership | Required Handoff |
 | --- | --- | --- |
 | Shared Core Compatibility | Repair platform guards, evaluator event boundaries, native scheduler references, HTML representation consistency, GC call signatures, and ordinary text semantics. Own shared C/headers such as `logo.h`, `globals.h`, `init.c`, `eval.c`, `main.c`, `mem.c`, `logodata.c`, and `print.c`. | Focused patch, native compile/link evidence, interface decisions, and GC/output risks. Do not remove candidate wx HTML support merely to unblock compilation. |
-| Terminal Backend Restoration | Rename current `term.c` to `webterm.c`, restore the legacy native terminal implementation, and evaluate Node/browser sharing. Own terminal backend files; propose shared-header and build-recipe changes to the coordinator rather than editing another owner's files. | Legacy source revision, backend patch, operation/host mapping, Node/browser recommendation, and focused IO/PTY checks when buildable. |
+| Terminal Backend Backport | Rename current `term.c` to `webterm.c`, assess the pre-port native terminal implementation for backporting, and evaluate Node/browser sharing. Own terminal backend files; propose shared-header and build-recipe changes to the coordinator rather than editing another owner's files. | Legacy source revision, backend patch, operation/host mapping, Node/browser recommendation, and focused IO/PTY checks when buildable. |
 | Native CI And Test Harness | Prepare wx and terminal unit-test execution/grading and native CI coverage. Own test-runner additions and native workflow edits; do not independently change shared build configuration. | Reproducible commands, timeout/failure handling, report checks, CI patch, and target-specific limitations. Preserve the existing Logo unit-test harness. |
 | wx Validation | After integration, build wx in its assigned native checkout, run and grade Logo unit tests under Xvfb, then perform relevant GUI smoke checks. Validation-only unless a repair is reassigned explicitly. | Exact source/configuration, commands, graded report, GUI results, and reproducible failures. |
 | Unix Terminal Validation | After integration, build the Unix terminal target in a separate checkout, run and grade Logo unit tests, then test redirected streams and PTY behavior. Validation-only unless reassigned explicitly. | Exact source/configuration, commands, graded report, terminal-state results, and reproducible failures. |
@@ -118,14 +120,14 @@ ownership explicitly before a subagent edits outside its assignment.
   verifies its branch, revision, local changes, prerequisites, and source
   baseline, then assigns directories and file ownership. Do not pull or
   synchronize the native checkout automatically.
-2. Launch Shared Core Compatibility, Terminal Backend Restoration, and Native CI
+2. Launch Shared Core Compatibility, Terminal Backend Backport, and Native CI
   And Test Harness as independent assignments. Agree on HTML representation and
   terminal symbol contracts before dependent edits. Read-only wx HTML research
   may occur here, but renderer implementation waits until wx recovery.
 3. Integrate their patches one at a time and run focused checks after each.
   Resolve shared-header and build-selection changes centrally. Full terminal
   validation waits for both shared-core repairs and backend restoration; wx
-  validation waits for the shared repairs and applicable integrated build edits.
+  validation waits for the shared work and applicable integrated build edits.
 4. Run wx Validation and Unix Terminal Validation in parallel in separate build
   trees against the same integrated source snapshot. Route failures back to the
   owning implementation agent; do not let validators independently patch shared
@@ -203,16 +205,15 @@ for the maintainer to run; no installation has been performed as part of plannin
 - [x] Compile the touched translation units first, then link each native target.
   After each focused edit, run the cheapest relevant check before expanding scope.
 
-### 3. Restore Native Text And Terminal Behavior
+### 3. Backport Native Text And Terminal Behavior
 
 - [x] Rename the current [term.c](../../term.c) implementation to `webterm.c`,
   preserving intentional Web Edition behavior during the move.
-- [x] Identify and record the appropriate pre-port revision, then restore legacy
-  `term.c` for non-web builds that use the ordinary terminal backend, including
-  the native X11 configuration. Reconcile necessary shared API changes rather
-  than blindly replacing the file. wx continues to use [wxterm.c](../../wxterm.c).
+- [x] Identify and record the appropriate pre-port revision, then assess that
+  `term.c` implementation as a candidate for the native backport. Reconcile necessary
+  shared API changes rather than blindly replacing the file. wx continues to use [wxterm.c](../../wxterm.c).
 - [x] Update source selection in [Makefile.am](../../Makefile.am) and any other
-  active build recipes: native terminal builds select restored `term.c`, wx
+  active build recipes: native terminal builds use the backport candidate `term.c`, wx
   selects its existing backend, and Wasm selects the web backend subject to the
   Node.js/browser decision below. Ensure each executable links exactly one
   terminal implementation and includes the required sources in distributions.
@@ -221,9 +222,9 @@ for the maintainer to run; no installation has been performed as part of plannin
   Distinguish intentionally tagged HTML from ordinary words. Cover stdout,
   redirected writers, dribble output, string construction, and workspace
   save/load round trips; GUI rendering must not alter stored text.
-- [ ] Restore native terminal capability lookup, character-mode transitions,
+- [ ] Backport native terminal capability lookup, character-mode transitions,
   screen clearing, cursor positioning, and margins. Consult the pre-port native
-  implementation/history where behavior was replaced or commented out.
+  implementation/history where behavior was changed or commented out.
 - [ ] Keep DOM calls, `new_output_context`, and web export annotations on the web
   path. Evaluate sharing HTML-string construction/formatting with wx separately
   from browser-only rendering APIs.
@@ -241,7 +242,7 @@ Test whether wx can retain the HTML-string representation without Emscripten
 dependencies. As a bonus, aim to render explicitly tagged HTML as formatted
 content in the live wx terminal, not merely display markup or export HTML.
 Rendering is a non-blocking stretch goal: do not make a substantial GUI redesign
-a prerequisite for native build restoration.
+a prerequisite for native backport completion.
 
 - [ ] Make wx HTML rendering an explicit Autoconf option in
   [configure.ac](../../configure.ac), proposed as `--enable-wx-html` /
@@ -317,7 +318,7 @@ still need review and validation.
 | Target | Configuration | Required Validation |
 | --- | --- | --- |
 | Linux wx | `./configure --disable-wasm --enable-wx --disable-docs` | Compile/link, startup, GUI input/events/graphics, Logo regressions, file round trips, repeated GC. |
-| Linux terminal-only | `./configure --disable-wasm --disable-wx --disable-x11 --disable-docs` | Compile/link, Logo regressions, piped input/output, real-terminal or PTY checks, terminal-state restoration. |
+| Linux terminal-only | `./configure --disable-wasm --disable-wx --disable-x11 --disable-docs` | Compile/link, Logo regressions, piped input/output, real-terminal or PTY checks, terminal-state preservation. |
 | Web Edition | Existing `emconfigure ./configure --enable-wasm` workflow, preserving the intended profile | Fresh browser/Node artifacts, Node Logo regressions, focused desktop Chrome output/event/GC checks, then relevant broader regressions. |
 
 - [x] Exercise default and object-enabled native builds. Do not carry the web OOP
@@ -497,20 +498,20 @@ checks do not replace this final clean-checkout validation.
 - wx HTML-string retention has been tested and its outcome documented, with
   consistent type, conversion, and GC handling. Actual formatted HTML rendering
   in the live wx terminal is a separately reported stretch goal, not a condition
-  for completing native restoration. Ordinary text and file semantics remain
+  for completing native backport validation. Ordinary text and file semantics remain
   correct regardless of rendering capability.
 - If implemented, wx HTML rendering is opt-in through Autoconf and disabled by
   default. Disabled builds require no optional renderer dependencies; enabled
   builds validate prerequisites explicitly. HTML-string representation support
   is not unnecessarily tied to the rendering option.
 - Terminal-only Logo works both interactively and with redirected streams;
-  terminal settings are restored after exit and interruption.
+  terminal settings are preserved after exit and interruption.
 - The Logo unit tests have also been run locally with the freshly built Unix
   native terminal executable, independently of wx, with individual results graded
   and the report retained. Compilation and terminal smoke checks alone do not
   satisfy this requirement.
-- The current terminal implementation has been moved to `webterm.c`, legacy
-  `term.c` has been restored for native terminal builds, and wx retains its own
+- The current terminal implementation has been moved to `webterm.c`; the pre-port
+  `term.c` implementation is an explicit native backport candidate, and wx retains its own
   backend. Build recipes select exactly one appropriate terminal implementation.
 - The Node.js/browser terminal-sharing decision is recorded; its implementation
   remains deferred. Node/browser operation equivalence is not claimed.
@@ -579,7 +580,7 @@ Because generated help indexes are absent in a fresh source snapshot,
   fixture reports the same missing `LiteralDribble` result; after `bye`, Chrome
   also reports an unhandled Asyncify rewind abort during the shutdown path.
 - Per maintainer direction, `LiteralDribble` is accepted as a known-failing Node
-  and browser test for this restoration. No test or runtime behavior was changed
+  and browser test for this historical evidence. No test or runtime behavior was changed
   to mask it. The Node localStorage warnings remain nonfatal.
 - Browser artifact hashes: `ucblogo.html` `3c46ac3c1b2fefac32ddadad0c656cbfcc8b54df9d834ab9bdeb632c488a9d52`;
   `ucblogo-node.js` `3fbffa92cebf340ec14972c47f4683a8f563ca8849b21d60b5729d72e47359b0`;
@@ -692,7 +693,7 @@ built from match the canonical `main.c`, `print.c`, `term.c`, `files.c` and
 `tests/UnitTests-Files.lg`):
 
 - `tests/native/pty_terminal.py`: 13 checks, 0 failed. Covers character-mode and
-  normal-exit termios restore, Ctrl-C return to the prompt, xterm `cleartext`,
+  normal-exit termios preservation, Ctrl-C return to the prompt, xterm `cleartext`,
   `setcursor`, cursor report and `setmargins` sequences, `TERM=dumb` and unset,
   redirected literal stdout, and redirected EOF handling.
 - Logo unit suite on that terminal build: 105 results, all `Ok`. The added

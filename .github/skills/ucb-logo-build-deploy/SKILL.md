@@ -1,6 +1,6 @@
 ---
 name: ucb-logo-build-deploy
-description: "Build, configure, package, and deploy the UCB Logo Web Edition and native builds. Use for Autotools (configure.ac, Makefile.am), emconfigure and emmake, npm build scripts, prod/dev/debug/ASAN profiles, Emscripten toolchain upgrades, GitHub Actions CI and CD workflows, the Workbox service worker and PWA manifest, stage-web-deploy, GitHub Pages release tags, live-site verification, wx/native build restoration, and upstream rebase or PR planning."
+description: "Build, configure, package, and deploy the UCB Logo Web Edition and native builds. Use for Autotools (configure.ac, Makefile.am), emconfigure and emmake, npm build scripts, prod/dev/debug/ASAN profiles, Emscripten toolchain upgrades, GitHub Actions CI and CD workflows, the Workbox service worker and PWA manifest, stage-web-deploy, GitHub Pages release tags, live-site verification, native backports, frozen-WASM snapshot auditing, and upstream PR planning."
 argument-hint: "Describe the build, CI, packaging, release, or toolchain change."
 ---
 
@@ -23,4 +23,4 @@ Make builds reproducible, easy to debug, and fast to iterate while preserving bo
 | --- | --- |
 | [Build system](./references/build-system.md) | changing configure options, Makefile recipes, profiles, npm scripts, or toolchain flags |
 | [CI and deploy](./references/ci-and-deploy.md) | editing workflows, releasing to GitHub Pages, staging, or verifying the live site |
-| [Upstream roadmap](./references/upstream-roadmap.md) | planning rebase, wx repair, or the upstream PR |
+| [Upstream roadmap](./references/upstream-roadmap.md) | frozen-snapshot audits, test/CI/CD backports, and upstream PR planning |

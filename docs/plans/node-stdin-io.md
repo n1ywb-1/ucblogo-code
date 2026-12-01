@@ -13,7 +13,7 @@ On every Wasm target, `em_getc` and `em_ungetc` in [files.c](../../files.c) bypa
 
 In the browser, stdin EOF has no meaning. `em_getc` returns -1 there only when woken with an empty buffer (stop or pause via `getcharready`); that is an interrupt, not EOF, and stays as is.
 
-Known Node symptoms (see "Node target: known minor issues" in [native-build-restoration.md](native-build-restoration.md)):
+Known Node symptoms (see "Node target: known minor issues" in [historical-native-build-evidence.md](historical-native-build-evidence.md)):
 
 1. `node tests/acceptance/run-logo-node.js` exits 1 with `Missing result for Tests.File.LiteralDribble`.
 2. A batch run that reads stdin exits 1 even when the script ends with `bye`. Cause unknown.
@@ -30,7 +30,7 @@ Fallback if libc stdin proves unreliable (for example `EAGAIN` on non-blocking p
 
 ### Phase 0: reproduce and isolate (no edits)
 
-1. Re-sync `/tmp/ucblogo-wasm` with `/tmp/sync-tree.sh` and rebuild `ucblogo-node.js`. Run a probe table: `readword`, `readchar`, `readchars`, `eofp`, `keyp`, `linep` against piped input, input without a trailing newline, empty input, `</dev/null`, a `0xFF` byte, and a TTY via the approach in `tests/native/pty_terminal.py`.
+1. Re-sync `/tmp/ucblogo-wasm` with `/tmp/sync-tree.sh` and rebuild `ucblogo-node.js`. Run a probe table: `readword`, `readchar`, `readchars`, `eofp`, `keyp`, `linep` against piped input, input without a trailing newline, empty input, `</dev/null>`, a `0xFF` byte, and a TTY via the approach in `tests/native/pty_terminal.py`.
 2. Diagnose the exit status 1 after a stdin read followed by `bye`: log `process.exitCode`, the `exit` event and the Emscripten exit status; compare with a `fs.readSync(0)` probe.
 3. Isolate the `0xFF` truncation through `rd_getc`, `ecma_clear`, `into_line` and `strchr(special_chars, c)` in [parse.c](../../parse.c).
 4. Run `Tests.File.LiteralDribble` alone and inspect raw stdout. Hypothesis: `TYPE` output without a trailing newline breaks the `^name...` pattern in [tests/acceptance/logo-results.js](../../tests/acceptance/logo-results.js).
@@ -51,7 +51,7 @@ Fallback if libc stdin proves unreliable (for example `EAGAIN` on non-blocking p
 ### Phase 3: tests and docs
 
 12. Add a Node stdin harness beside [tests/acceptance/run-logo-node.js](../../tests/acceptance/run-logo-node.js): spawn `ucblogo-node.js` with scripted stdin and assert output, exit code, EOF handling (`readword` and `readchar` give `[]`, `eofp` gives true) and a `0xFF` round trip. Add a PTY case where practical.
-13. Replace the known-issues section in [native-build-restoration.md](native-build-restoration.md) with the results. Document the Node IO contract (libc stdin, no browser EOF) in [webedition.md](../../webedition.md) and [browser-node-ci.md](browser-node-ci.md).
+13. Replace the known-issues section in [historical-native-build-evidence.md](historical-native-build-evidence.md) with the results. Document the Node IO contract (libc stdin, no browser EOF) in [webedition.md](../../webedition.md) and [browser-node-ci.md](browser-node-ci.md).
 
 ## Verification
 
