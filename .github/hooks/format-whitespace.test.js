@@ -36,8 +36,8 @@ test('PostToolUse formats a Markdown edit and succeeds without output', (t) => {
     fs.writeFileSync(file, 'Post edit  \r\nBody\t\r\n\r\n', 'utf8');
 
     const output = runHook(root, 'post', {
-        tool_name: 'edit_file',
-        tool_input: { filePath: file },
+        toolName: 'edit',
+        toolArgs: { filePath: file },
     });
 
     assert.equal(output, null);
@@ -50,15 +50,15 @@ test('PostToolUse ignores read-only tools and unsupported files', (t) => {
     fs.writeFileSync(file, 'Do not change  \n', 'utf8');
 
     assert.equal(runHook(root, 'post', {
-        tool_name: 'read_file',
-        tool_input: { filePath: file },
+        toolName: 'view',
+        toolArgs: { filePath: file },
     }), null);
 
     const source = path.join(root, 'source.js');
     fs.writeFileSync(source, 'const value = 1;   \n', 'utf8');
     assert.equal(runHook(root, 'post', {
-        tool_name: 'edit_file',
-        tool_input: { filePath: source },
+        toolName: 'edit',
+        toolArgs: { filePath: source },
     }), null);
     assert.equal(fs.readFileSync(file, 'utf8'), 'Do not change  \n');
     assert.equal(fs.readFileSync(source, 'utf8'), 'const value = 1;   \n');
@@ -71,8 +71,8 @@ test('PostToolUse prefilters and skips a binary Markdown file without warning', 
     fs.writeFileSync(file, binary, 'binary');
 
     const output = runHook(root, 'post', {
-        tool_name: 'create_file',
-        tool_input: { filePath: file },
+        toolName: 'create',
+        toolArgs: { filePath: file },
     });
 
     assert.equal(output, null);
@@ -86,4 +86,14 @@ test('Stop hook formats changed and untracked Markdown files', (t) => {
 
     assert.equal(runHook(root, 'stop', {}), null);
     assert.equal(fs.readFileSync(file, 'utf8'), 'Stop edit\n');
+});
+
+test('eligiblePostToolPath excludes .git files', (t) => {
+    const root = tempGitRoot(t);
+    const gitDir = path.join(root, '.git');
+    const file = path.join(gitDir, 'hook-test.md');
+    fs.writeFileSync(file, 'Do not format\n', 'utf8');
+
+    const { eligiblePostToolPath } = require(hookPath);
+    assert.equal(eligiblePostToolPath(root, file), false);
 });

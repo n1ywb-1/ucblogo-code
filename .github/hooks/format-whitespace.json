@@ -1,17 +1,18 @@
 {
+  "version": 1,
   "hooks": {
-    "PostToolUse": [
+    "postToolUse": [
       {
         "type": "command",
         "command": "node .github/hooks/format-whitespace.js post",
-        "timeout": 5
+        "timeoutSec": 5
       }
     ],
-    "Stop": [
+    "agentStop": [
       {
         "type": "command",
         "command": "node .github/hooks/format-whitespace.js stop",
-        "timeout": 5
+        "timeoutSec": 5
       }
     ]
   }

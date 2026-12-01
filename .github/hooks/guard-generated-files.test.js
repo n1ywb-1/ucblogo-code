@@ -18,20 +18,20 @@ function runHook(input) {
 }
 
 function call(toolName, toolInput) {
-    return { tool_name: toolName, tool_input: toolInput };
+    return { toolName, toolArgs: toolInput };
 }
 
 test('does not request confirmation for read-only generated-file access', () => {
     const readCalls = [
-        call('read_file', { filePath: 'ucblogo.js' }),
-        call('functions.read_file', { filePath: 'ucblogo.js' }),
-        call('list_dir', { path: 'ucblogo.js' }),
-        call('copilot_getNotebookSummary', { filePath: 'ucblogo.js' }),
-        call('read_notebook_cell_output', { filePath: 'ucblogo.js' }),
+        call('view', { filePath: 'ucblogo.js' }),
+        call('grep', { path: 'ucblogo.js' }),
+        call('glob', { path: 'ucblogo.js' }),
+        call('web_fetch', { filePath: 'ucblogo.js' }),
+        call('web_search', { filePath: 'ucblogo.js' }),
     ];
 
     for (const readCall of readCalls) {
-        assert.equal(runHook(readCall), null, readCall.tool_name);
+        assert.equal(runHook(readCall), null, readCall.toolName);
     }
 });
 
@@ -53,10 +53,10 @@ test('does not request confirmation for a read-only parallel batch', () => {
 });
 
 test('requests confirmation for an edit to a generated file', () => {
-    const result = runHook(call('edit_file', { filePath: 'ucblogo.js' }));
+    const result = runHook(call('edit', { filePath: 'ucblogo.js' }));
 
-    assert.equal(result.hookSpecificOutput.permissionDecision, 'ask');
-    assert.match(result.hookSpecificOutput.permissionDecisionReason, /ucblogo\.js/);
+    assert.equal(result.permissionDecision, 'ask');
+    assert.match(result.permissionDecisionReason, /ucblogo\.js/);
 });
 
 test('requests confirmation for a generated-file edit in a mixed parallel batch', () => {
@@ -73,12 +73,12 @@ test('requests confirmation for a generated-file edit in a mixed parallel batch'
         ],
     }));
 
-    assert.equal(result.hookSpecificOutput.permissionDecision, 'ask');
-    assert.match(result.hookSpecificOutput.permissionDecisionReason, /ucblogo\.js/);
+    assert.equal(result.permissionDecision, 'ask');
+    assert.match(result.permissionDecisionReason, /ucblogo\.js/);
 });
 
 test('does not request confirmation for non-generated files', () => {
-    const result = runHook(call('edit_file', { filePath: 'shell.html' }));
+    const result = runHook(call('edit', { filePath: 'shell.html' }));
 
     assert.equal(result, null);
 });

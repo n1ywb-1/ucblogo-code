@@ -1,10 +1,11 @@
 {
+  "version": 1,
   "hooks": {
-    "PreToolUse": [
+    "preToolUse": [
       {
         "type": "command",
         "command": "node .github/hooks/guard-generated-files.js",
-        "timeout": 5
+        "timeoutSec": 5
       }
     ]
   }

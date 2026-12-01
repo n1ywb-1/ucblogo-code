@@ -20,6 +20,7 @@ const PATH_KEYS = new Set([
     'filePath', 'file_path', 'path', 'paths', 'filePaths', 'file_paths', 'old_path', 'new_path',
 ]);
 const READ_ONLY_TOOLS = new Set([
+    'view', 'grep', 'glob', 'web_fetch', 'web_search',
     'copilot_getNotebookSummary', 'file_search', 'get_errors', 'grep_search', 'list_dir',
     'read', 'read_file', 'read_notebook_cell_output', 'semantic_search', 'terminal_last_command',
     'terminal_selection', 'vscode_listCodeUsages', 'read_page', 'screenshot_page',
@@ -31,7 +32,7 @@ function collectToolNames(value, found = []) {
         value.forEach((item) => collectToolNames(item, found));
     } else if (value && typeof value === 'object') {
         for (const [key, item] of Object.entries(value)) {
-            if ((key === 'tool_name' || key === 'recipient_name') && typeof item === 'string') {
+            if ((key === 'toolName' || key === 'tool_name' || key === 'recipient_name') && typeof item === 'string') {
                 found.push(item.replace(/^functions\./, ''));
             } else {
                 collectToolNames(item, found);
@@ -85,7 +86,7 @@ function eligiblePostToolPath(root, candidate) {
     }
     if (!isInside(root, real) || !TARGET_EXTENSIONS.has(path.extname(real).toLowerCase())) return false;
     const relative = path.relative(root, real).replaceAll(path.sep, '/');
-    if (relative === relative.startsWith('.git/') || relative.startsWith('node_modules/') || relative.startsWith('reports/') || relative.startsWith('screenshots/')) return false;
+    if (relative.startsWith('.git/') || relative.startsWith('node_modules/') || relative.startsWith('reports/') || relative.startsWith('screenshots/')) return false;
     return !fs.readFileSync(real).includes(0);
 }
 
@@ -108,7 +109,8 @@ process.stdin.on('end', () => {
         paths = changedPaths(ROOT);
     } else {
         if (isReadOnlyRequest(input)) return;
-        paths = collectPaths(input)
+        const toolArgs = input.toolArgs ?? input.tool_input ?? input;
+        paths = collectPaths(toolArgs)
             .map((file) => path.resolve(ROOT, file))
             .filter((file) => eligiblePostToolPath(ROOT, file));
     }
@@ -130,7 +132,11 @@ process.stdin.on('end', () => {
 
     const messages = [...warnings, ...errors];
     if (messages.length) {
-        process.stdout.write(JSON.stringify({ systemMessage: messages.join('\n') }));
+        if (mode === 'stop') {
+            process.stderr.write(`${messages.join('\n')}\n`);
+        } else {
+            process.stdout.write(JSON.stringify({ additionalContext: messages.join('\n') }));
+        }
     }
 });
 
