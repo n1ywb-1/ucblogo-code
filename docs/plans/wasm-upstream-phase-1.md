@@ -75,7 +75,9 @@ Approve the minimum workflow/build changes needed to compile and execute tests. 
 
 ## Defect boundary
 
-A test may reveal a defect, but a defect fix is not permitted inside a Phase 1 test PR. Document the defect and open a later implementation PR with a separate semantic rationale, code scope, and validation plan.
+A test may reveal a defect, but a defect fix is not permitted inside a Phase 1 test PR. Document the defect and open a separate Phase 2 implementation PR with setup-valid red evidence, a focused regression, legacy-native green evidence, and validation scope.
+
+General improvements discovered while tests are added are not defect fixes and belong in Phase 3 unless they are a minimum necessary test prerequisite.
 
 ## PR requirements
 

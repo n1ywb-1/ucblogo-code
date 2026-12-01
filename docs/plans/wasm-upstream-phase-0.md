@@ -32,7 +32,7 @@ The integration target is `jrincayc/ucblogo-code:master`. Master is the healthy 
 3. Complete path/hunk inventory by capability category.
 4. Dependency graph for compile/link, ABI, tests, CI/CD, packaging, and docs.
 5. Fresh master/snapshot baseline evidence.
-6. Convergence ledger: already on master, Phase 1 test/infra, later C/shared, later Web, deferred, or excluded.
+6. Convergence ledger: already on master, Phase 1 test/infra, Phase 2 legacy bug fix, Phase 3 general legacy improvement, later Phase 4–8 shared/Web/tooling/deployment/docs work, deferred, or excluded.
 7. Maintainer-readable tracker and approval gates.
 
 ## Audit work sequence
@@ -88,11 +88,12 @@ A passing aggregate command is insufficient. Missing reports, zero results, unex
 Account for every frozen-snapshot capability once:
 
 - already on master;
-- Phase 1 test/CI/CD/toolchain;
-- later shared C/build backport;
-- later Web runtime/UI/backport;
-- deferred; or
-- intentionally excluded.
+  - Phase 1 test/CI/CD/toolchain;
+  - Phase 2 legacy bug fix;
+  - Phase 3 general legacy improvement;
+  - later Phase 4–8 shared/Web/tooling/deployment/docs work;
+  - deferred; or
+  - intentionally excluded.
 
 The ledger is static because `wasm` is frozen. Refresh PR/master state explicitly at checkpoints, but do not invent ongoing snapshot commits.
 
