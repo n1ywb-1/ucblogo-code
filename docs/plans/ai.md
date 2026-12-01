@@ -23,7 +23,7 @@ orchestration workflow.
   development and testing references.
 - [`.github/instructions/`](../../.github/instructions/) contains
   path-specific instructions, including acceptance tests, garbage collection,
-  and generated artifacts. [`.github/prompts/`](../../.github/prompts/)
+  and generated artifacts. [`.github/skills/`](../../.github/skills/)
   contains focused CI-triage and deployment prompts.
 - [`.github/workflows/development-orchestration.md`](../../.github/workflows/development-orchestration.md)
   defines the staged workflow, independent QA, human checkpoints, and

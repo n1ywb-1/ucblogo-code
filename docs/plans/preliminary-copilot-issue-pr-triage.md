@@ -129,7 +129,7 @@ Excluded:
 - `.github/agents/development-qa.agent.md` — existing deeper QA role.
 - `.github/agents/development-reviewer.agent.md` — existing deeper code-review role.
 - `.github/agents/logo-language-cto-reviewer.agent.md` — existing quick/official core-language reviewer role when assigned.
-- `.github/prompts/` — candidate location for prompt assets.
+- `.github/skills/` — native location for task-specific Copilot skills.
 - `.github/workflows/preliminary-issue-triage.yaml` — issue-opened workflow.
 - `.github/workflows/preliminary-pr-check.yaml` — PR-opened/synchronized workflow.
 

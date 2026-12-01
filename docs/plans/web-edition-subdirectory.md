@@ -61,7 +61,7 @@ Moving the outputs into `web/` or `dist/` is a separate decision. It changes the
 4. **`workbox-config.js`**: update `globDirectory` and `swDest` for the new config location. The glob patterns still resolve against the root, where outputs remain.
 5. **Scripts and tests**: fix relative `require` and path strings in `scripts/*.js`, `tests/acceptance/*.js` (notably `source.test.js`, `stage-web-deploy.test.js`, `application-server.js`, `run-testcafe.js`), and `webserver.js` (server root).
 6. **CI and deploy**: update `.github/workflows/ci.yaml`, `cd.yaml`, `deploy-web.yaml`, and `.github/hooks/guard-generated-files.*`.
-7. **Customization files**: update path references in `.github/instructions/*.md` (including the `applyTo` pattern `tests/acceptance/**`), `.github/skills/**`, and `.github/prompts/**`.
+7. **Customization files**: update path references in `.github/instructions/*.md` (including the `applyTo` pattern `tests/acceptance/**`) and `.github/skills/**`.
 8. **Docs**: `README.md`, `webedition.md`, `docs/plans/*.md`.
 9. **`.gitignore`**: anchor patterns that currently match at the root (`reports/`, `screenshots/`, `/help/`) so they still match after moves.
 10. **Other build files**: `makefile.msys`, `winbuild.sh`, `Info.plist`, and the `ucblogo.dsp` project should be unaffected because only web files move. Verify with grep.
