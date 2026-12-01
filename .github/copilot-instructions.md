@@ -8,7 +8,7 @@
 
 - At the beginning of each task, identify and load applicable skills automatically.
 - In the initial update, name the skills you are using. If none apply, say so. Only claim to use skills you actually load.
-- Before executing any shell command, all agents MUST load and follow the `safe-bash-ucblogo` and `parallel-xargs` skills.
+- Before executing any shell command, all agents MUST load and follow the `safe-bash-ucblogo` skill.
 
 # Protecting This File
 
@@ -71,8 +71,6 @@ deviation so QA still must log it.
 # Distributed parallel Work
 
 - Work hard to increase velocity by decomposing tasks into smaller subtasks that can be safely executed in parallel. Consider using a map/reduce pattern to distribute and parallelize work. Whenever possible distribute subtasks to subagents working in parallel capped at 8 subagents at a time.
-
-- Work hard to parallelize shell work. When shell work can be parallelized, consider bounded `xargs` map/reduce patterns and use the `parallel-xargs` skill for safe input handling, concurrency, output isolation, and failure handling. Set an explicit `-P` limit capped at 8; reduce results only after every map worker succeeds. Do not parallelize shared mutable build outputs or state.
 
 # Lessons Learned
 
