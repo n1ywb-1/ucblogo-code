@@ -90,54 +90,56 @@ function eligiblePostToolPath(root, candidate) {
     return !fs.readFileSync(real).includes(0);
 }
 
-let raw = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => { raw += chunk; });
-process.stdin.on('end', () => {
-    let input = {};
-    if (raw.trim()) {
-        try {
-            input = JSON.parse(raw);
-        } catch {
-            input = {};
+if (require.main === module) {
+    let raw = '';
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (chunk) => { raw += chunk; });
+    process.stdin.on('end', () => {
+        let input = {};
+        if (raw.trim()) {
+            try {
+                input = JSON.parse(raw);
+            } catch {
+                input = {};
+            }
         }
-    }
 
-    const mode = process.argv[2] || 'post';
-    let paths = [];
-    if (mode === 'stop') {
-        paths = changedPaths(ROOT);
-    } else {
-        if (isReadOnlyRequest(input)) return;
-        const toolArgs = input.toolArgs ?? input.tool_input ?? input;
-        paths = collectPaths(toolArgs)
-            .map((file) => path.resolve(ROOT, file))
-            .filter((file) => eligiblePostToolPath(ROOT, file));
-    }
-
-    if (!paths.length) return;
-
-    const results = formatPaths(paths, { root: ROOT });
-    const warnings = results
-        .filter((result) => result.status === 'skipped' && ['binary-or-invalid-utf8', 'outside-workspace'].includes(result.reason))
-        .map((result) => {
-            const label = result.reason === 'outside-workspace' ? 'outside workspace' : 'binary or invalid UTF-8';
-            const relative = path.relative(ROOT, result.file);
-            return `Skipped whitespace formatting for ${relative && !relative.startsWith('..') ? relative : result.file} (${label}).`;
-        });
-
-    const errors = results
-        .filter((result) => result.status === 'error')
-        .map((result) => `Whitespace formatting error for ${result.file}: ${result.reason}`);
-
-    const messages = [...warnings, ...errors];
-    if (messages.length) {
+        const mode = process.argv[2] || 'post';
+        let paths = [];
         if (mode === 'stop') {
-            process.stderr.write(`${messages.join('\n')}\n`);
+            paths = changedPaths(ROOT);
         } else {
-            process.stdout.write(JSON.stringify({ additionalContext: messages.join('\n') }));
+            if (isReadOnlyRequest(input)) return;
+            const toolArgs = input.toolArgs ?? input.tool_input ?? input;
+            paths = collectPaths(toolArgs)
+                .map((file) => path.resolve(ROOT, file))
+                .filter((file) => eligiblePostToolPath(ROOT, file));
         }
-    }
-});
+
+        if (!paths.length) return;
+
+        const results = formatPaths(paths, { root: ROOT });
+        const warnings = results
+            .filter((result) => result.status === 'skipped' && ['binary-or-invalid-utf8', 'outside-workspace'].includes(result.reason))
+            .map((result) => {
+                const label = result.reason === 'outside-workspace' ? 'outside workspace' : 'binary or invalid UTF-8';
+                const relative = path.relative(ROOT, result.file);
+                return `Skipped whitespace formatting for ${relative && !relative.startsWith('..') ? relative : result.file} (${label}).`;
+            });
+
+        const errors = results
+            .filter((result) => result.status === 'error')
+            .map((result) => `Whitespace formatting error for ${result.file}: ${result.reason}`);
+
+        const messages = [...warnings, ...errors];
+        if (messages.length) {
+            if (mode === 'stop') {
+                process.stderr.write(`${messages.join('\n')}\n`);
+            } else {
+                process.stdout.write(JSON.stringify({ additionalContext: messages.join('\n') }));
+            }
+        }
+    });
+}
 
 module.exports = { collectToolNames, isReadOnlyRequest, collectPaths, eligiblePostToolPath };
