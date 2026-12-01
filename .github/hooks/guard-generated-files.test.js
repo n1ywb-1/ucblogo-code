@@ -59,6 +59,15 @@ test('requests confirmation for an edit to a generated file', () => {
     assert.match(result.permissionDecisionReason, /ucblogo\.js/);
 });
 
+test('requests confirmation for array-valued generated-file paths', () => {
+    for (const key of ['paths', 'filePaths']) {
+        const result = runHook(call('edit', { [key]: ['ucblogo.js'] }));
+
+        assert.equal(result.permissionDecision, 'ask', key);
+        assert.match(result.permissionDecisionReason, /ucblogo\.js/, key);
+    }
+});
+
 test('requests confirmation for a generated-file edit in a mixed parallel batch', () => {
     const result = runHook(call('multi_tool_use.parallel', {
         tool_uses: [
@@ -68,7 +77,7 @@ test('requests confirmation for a generated-file edit in a mixed parallel batch'
             },
             {
                 recipient_name: 'functions.edit_file',
-                parameters: { filePath: 'ucblogo.js' },
+                parameters: { paths: ['ucblogo.js'] },
             },
         ],
     }));

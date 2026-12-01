@@ -49,11 +49,15 @@ function collectPaths(value, found = []) {
         value.forEach((item) => collectPaths(item, found));
     } else if (value && typeof value === 'object') {
         for (const [key, item] of Object.entries(value)) {
-            if (PATH_KEYS.has(key) && typeof item === 'string') found.push(item);
-            else collectPaths(item, found);
+            if (PATH_KEYS.has(key)) {
+                if (typeof item === 'string') found.push(item);
+                else if (Array.isArray(item)) found.push(...item.filter((entry) => typeof entry === 'string'));
+            } else {
+                collectPaths(item, found);
+            }
         }
     }
-    return found;
+    return [...new Set(found)];
 }
 
 let raw = '';
