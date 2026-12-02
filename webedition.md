@@ -63,7 +63,7 @@ tried many broken "Logo" apps offering little power if they were even Logo at al
 
 Now thanks to Web Assembly you can run full UCB Logo right in your browser with
 beautful SVG turtle graphics, high quality animations, and JavaScript
-integration. 
+integration.
 
 ## Genuine article
 
@@ -317,7 +317,7 @@ We have to wake Logo up so it can poll the events from the event queue, or they 
 
 This is important to ensure adequate responsiveness in existing Logo programs,
 like `mines`, which idle in a wait loop assuming events will be handled
-asynchronously. 
+asynchronously.
 
 # Usage
 
@@ -379,12 +379,12 @@ interactive animation development.
 
 Normally when SVG is animated the browser renders the vectors to bitmaps and
 transforms them on the GPU. This is very fast. This also has the side effect of
-introducing ugly pixelated visual artifacts in line-art. 
+introducing ugly pixelated visual artifacts in line-art.
 
 When we use turtle graphics to draw each full animation frame from scratch we
 effectively de-optimize the browser's SVG rendering pipeline by forcing the
 browser to rerender the SVG for each frame. This improves visual quality at the
-cost of somewhat increased CPU usage. 
+cost of somewhat increased CPU usage.
 
 To set an animation frame action
 ```
@@ -477,18 +477,18 @@ between sessions. `settextcolor` overrides the theme colors.
 
 Plays a damped sine wave tone at the specified frequency for the specified duration. Playback is asynchronous so to play a song insert `wait`s.
 
-`tone 440 60` 
+`tone 440 60`
 
 Plays a 440hz tone (A440 pitch) for 60 ticks or 1 second.
 
-`tone 440 60` 
+`tone 440 60`
 `wait 60`
-`tone 440 60` 
+`tone 440 60`
 
 Plays two notes sequentially.
 
-`tone 220 60` 
-`tone 440 60` 
+`tone 220 60`
+`tone 440 60`
 
 Plays A-440 and A-220 notes simultaneously, a simple chord.
 
@@ -538,12 +538,12 @@ runjs "|console.log('Called JS from Logo')|
 Warning: Uses JS `eval()` so totally insecure and slow.
 
 Communication is over standard IO so everything must be stringified. JS values
-are encoded to Berkeley Logo Object Notation or BLON. It's basically Logo JSON. 
+are encoded to Berkeley Logo Object Notation or BLON. It's basically Logo JSON.
 
 Bools, numbers, null, and undefined are stringified and vbarred. Strings are escaped and
 vbarred.
 
-JS arrays are coerced to Logo sentences (cons lists, really). 
+JS arrays are coerced to Logo sentences (cons lists, really).
 
 JS objects are coerced to a list in Logo `plist` format which is a normal list
 but odd indices are keys and evens are values. The ordering may or may not be
@@ -617,10 +617,10 @@ Logo output
 ```
 ? pr [Called Logo from JS]
 Called Logo from JS
-? 
+?
 ```
 
-No marshaling is provided as of now. 
+No marshaling is provided as of now.
 
 Warning: Also uses eval, the logo version. Logo commands are sent via stdin to the main eval loop. Totally insecure.
 
@@ -667,7 +667,7 @@ In the case of ucblogo we want to be able to run it in a browser without a
 heavyweight operating system. Further while WASM is very low level, the browser
 provides most of the facilities of a traditional OS; how else would chromebooks
 work? But the browser functionality is hidden behind the JavaScript Web API
-which is completely different from the POSIX API used by ucblogo. 
+which is completely different from the POSIX API used by ucblogo.
 
 Enter Emscripten; a system for porting UNIX software to the web. The Emscripten
 SDK includes a C/C++->WASM compiler based on clang/llvm and a fairly robust
@@ -687,7 +687,7 @@ garbage collector to manage it's memory. This requires access to the stack and
 VM registers to scan for pointers. Sadly the registers are opaque to C and the
 stack is opaque to both C and WASM.
 
-Asyncify solves both of these problems for us. 
+Asyncify solves both of these problems for us.
 
 Firstly, Asyncify magically transforms synchronous C programs into asynchronous
 callbacks so your C function can `await` a JavaScript promise without blocking.
@@ -782,7 +782,7 @@ was passed to the linker.
 emrun ucblogo.html
 ```
 
-There's also an experimental AI generated develoment server; it just serves up 
+There's also an experimental AI generated develoment server; it just serves up
 the local dir an includes CORS headers.
 
 ```
@@ -800,7 +800,7 @@ or
 python3 -m http.server 8080 & xdg-open http://localhost:8080/ucblogo.html
 ```
 
-or 
+or
 
 ```sh
 node ./webserver.js & xdg-open http://localhost:8080/ucblogo.html
@@ -817,7 +817,7 @@ node ./ucblogo-node.js
 Logo terminal input is currently broken in node, but you can still use it to run
 unit tests from the console.
 
-To debug in node I recommend using the official VSCode node debug plugin from MS. 
+To debug in node I recommend using the official VSCode node debug plugin from MS.
 
 You can also use Chrome dev tools to remotely debug Node but it leaves some things to be desired. Again you need the DWARF plugin.
 
@@ -905,7 +905,7 @@ The wx build is largely unaffected:
 
 WASM-GC looks great, but LLVM hasn't picked it up yet.
 
-Objective Logo would enable better JS object integration; they're both 
+Objective Logo would enable better JS object integration; they're both
 prototypal!
 
 The UI/UX could use a lot of work, it's currently very MVP.
