@@ -74,6 +74,15 @@ class GradeLogoTestResultsTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8", newline="")
         return path
 
+    def test_exit_status_enum_is_defined(self) -> None:
+        """Expose meaningful names for the grader CLI exit statuses."""
+        if not hasattr(MODULE, "ExitStatus"):
+            self.fail("grader must define ExitStatus")
+        exit_status = getattr(MODULE, "ExitStatus")
+        self.assertEqual(exit_status.SUCCESS, 0)
+        self.assertEqual(exit_status.FAILURE, 1)
+        self.assertEqual(exit_status.CLI_ERROR, 2)
+
     def test_parses_ok_failed_and_error(self) -> None:
         """Recognize the three exact Logo result statuses."""
         with tempfile.TemporaryDirectory() as name:
