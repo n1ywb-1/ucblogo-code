@@ -7,11 +7,20 @@ import argparse
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 
 
 VALID_STATUSES = frozenset({"Ok", "Failed", "Error"})
 FAILURE_STATUSES = frozenset({"Failed", "Error"})
+
+
+class ExitStatus(IntEnum):
+    """Exit statuses returned by the native result grader."""
+
+    SUCCESS = 0
+    FAILURE = 1
+    CLI_ERROR = 2
 
 
 @dataclass(frozen=True)
@@ -289,17 +298,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the grader and return 0, 1, or CLI exit status 2."""
+def main(argv: Sequence[str] | None = None) -> ExitStatus:
+    """Run the grader and return a named CLI exit status."""
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
     except SystemExit as error:
-        if isinstance(error.code, int):
-            return error.code
         if error.code is None:
-            return 0
-        return 2
+            return ExitStatus.SUCCESS
+        if isinstance(error.code, int):
+            try:
+                return ExitStatus(error.code)
+            except ValueError:
+                pass
+        return ExitStatus.CLI_ERROR
 
     reports = tuple(parse_report(path) for path in args.files)
     if args.github_actions:
@@ -307,16 +319,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     print_summary(reports)
 
     if any(report.issue_count for report in reports):
-        return 1
+        return ExitStatus.FAILURE
     if any(
         record.status in FAILURE_STATUSES
         for report in reports
         for record in report.records
     ):
-        return 1
+        return ExitStatus.FAILURE
     if not any(report.records for report in reports):
-        return 1
-    return 0
+        return ExitStatus.FAILURE
+    return ExitStatus.SUCCESS
 
 
 if __name__ == "__main__":

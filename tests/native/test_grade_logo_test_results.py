@@ -39,8 +39,18 @@ class ReportProtocol(Protocol):
     issue_count: int
 
 
+class ExitStatusProtocol(Protocol):
+    """Typing contract for the grader exit-status enum."""
+
+    SUCCESS: int
+    FAILURE: int
+    CLI_ERROR: int
+
+
 class GraderModuleProtocol(Protocol):
     """Typing contract for the dynamic grader module import."""
+
+    ExitStatus: ExitStatusProtocol
 
     def main(self, argv: Sequence[str] | None = None) -> int:
         """Return the grader command status."""
@@ -63,6 +73,7 @@ SPEC.loader.exec_module(MODULE)
 GRADER = cast(GraderModuleProtocol, MODULE)
 main = GRADER.main
 parse_report = GRADER.parse_report
+ExitStatus = GRADER.ExitStatus
 
 
 class GradeLogoTestResultsTests(unittest.TestCase):
@@ -76,12 +87,9 @@ class GradeLogoTestResultsTests(unittest.TestCase):
 
     def test_exit_status_enum_is_defined(self) -> None:
         """Expose meaningful names for the grader CLI exit statuses."""
-        if not hasattr(MODULE, "ExitStatus"):
-            self.fail("grader must define ExitStatus")
-        exit_status = getattr(MODULE, "ExitStatus")
-        self.assertEqual(exit_status.SUCCESS, 0)
-        self.assertEqual(exit_status.FAILURE, 1)
-        self.assertEqual(exit_status.CLI_ERROR, 2)
+        self.assertEqual(ExitStatus.SUCCESS, 0)
+        self.assertEqual(ExitStatus.FAILURE, 1)
+        self.assertEqual(ExitStatus.CLI_ERROR, 2)
 
     def test_parses_ok_failed_and_error(self) -> None:
         """Recognize the three exact Logo result statuses."""
@@ -264,7 +272,7 @@ class GradeLogoTestResultsTests(unittest.TestCase):
                 Path(name),
                 "Tests.One... Ok\nTests.Two... Ok\n",
             )
-            self.assertEqual(main([str(path)]), 0)
+            self.assertEqual(main([str(path)]), ExitStatus.SUCCESS)
 
     def test_failed_error_and_mixed_reports_fail(self) -> None:
         """Return 1 for Failed, Error, and mixed reports."""
@@ -277,7 +285,7 @@ class GradeLogoTestResultsTests(unittest.TestCase):
             )
             for text in cases:
                 path = self.write_report(directory, text)
-                self.assertEqual(main([str(path)]), 1)
+                self.assertEqual(main([str(path)]), ExitStatus.FAILURE)
 
     def test_missing_empty_and_malformed_reports_fail(self) -> None:
         """Return 1 for setup and malformed report failures."""
@@ -290,9 +298,9 @@ class GradeLogoTestResultsTests(unittest.TestCase):
                 "Tests.Bad... Unknown\n",
             )
 
-            self.assertEqual(main([str(missing)]), 1)
-            self.assertEqual(main([str(empty)]), 1)
-            self.assertEqual(main([str(malformed)]), 1)
+            self.assertEqual(main([str(missing)]), ExitStatus.FAILURE)
+            self.assertEqual(main([str(empty)]), ExitStatus.FAILURE)
+            self.assertEqual(main([str(malformed)]), ExitStatus.FAILURE)
 
     def test_aggregate_multiple_files(self) -> None:
         """Aggregate pass/failure across multiple result files."""
@@ -309,12 +317,18 @@ class GradeLogoTestResultsTests(unittest.TestCase):
                 newline="",
             )
 
-            self.assertEqual(main([str(first), str(second)]), 0)
+            self.assertEqual(
+                main([str(first), str(second)]),
+                ExitStatus.SUCCESS,
+            )
 
     def test_cli_misuse_returns_two(self) -> None:
         """Return 2 for CLI misuse and unknown arguments."""
-        self.assertEqual(main([]), 2)
-        self.assertEqual(main(["--not-a-real-option"]), 2)
+        self.assertEqual(main([]), ExitStatus.CLI_ERROR)
+        self.assertEqual(
+            main(["--not-a-real-option"]),
+            ExitStatus.CLI_ERROR,
+        )
 
     def test_github_actions_annotations(self) -> None:
         """Emit an error annotation for Failed and Error records."""
@@ -327,7 +341,7 @@ class GradeLogoTestResultsTests(unittest.TestCase):
             with redirect_stdout(output):
                 status = main(["--github-actions", str(path)])
 
-        self.assertEqual(status, 1)
+        self.assertEqual(status, ExitStatus.FAILURE)
         text = output.getvalue()
         self.assertIn("::error file=", text)
         self.assertIn("Tests.Fail... Failed", text)
@@ -341,7 +355,7 @@ class GradeLogoTestResultsTests(unittest.TestCase):
             with redirect_stdout(output):
                 status = main(["--github-actions", str(path)])
 
-        self.assertEqual(status, 1)
+        self.assertEqual(status, ExitStatus.FAILURE)
         text = output.getvalue()
         self.assertIn("::error file=", text)
         self.assertIn("empty result file", text)
