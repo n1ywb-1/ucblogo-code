@@ -4,13 +4,14 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from pathlib import Path
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 
-VALID_STATUSES = ("Ok", "Failed", "Error")
+VALID_STATUSES = frozenset({"Ok", "Failed", "Error"})
+FAILURE_STATUSES = frozenset({"Failed", "Error"})
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,22 @@ def parse_report(path: Path) -> Report:
         )
 
     try:
-        text = path.read_bytes().decode("utf-8")
+        raw = path.read_bytes()
+    except OSError as error:
+        detail = error.strerror or str(error)
+        return Report(
+            path=path,
+            records=(),
+            issues=(
+                ReportIssue(
+                    message=f"unable to read result file: {path}: {detail}",
+                    path=path,
+                ),
+            ),
+        )
+
+    try:
+        text = raw.decode("utf-8")
     except UnicodeDecodeError as error:
         return Report(
             path=path,
@@ -85,7 +101,7 @@ def parse_report(path: Path) -> Report:
                 ReportIssue(
                     message=f"invalid UTF-8 result file: {path}",
                     path=path,
-                    line_number=error.start + 1,
+                    line_number=len(raw[: error.start].splitlines()) + 1,
                 ),
             ),
         )
@@ -106,6 +122,26 @@ def parse_report(path: Path) -> Report:
     issues: list[ReportIssue] = []
     for line_number, original in enumerate(text.splitlines(), start=1):
         line = original.strip()
+        if line.startswith("Tests"):
+            if "..." not in line:
+                issues.append(
+                    ReportIssue(
+                        message=f"malformed result line: {line}",
+                        path=path,
+                        line_number=line_number,
+                    )
+                )
+                continue
+            if not line.startswith("Tests."):
+                issues.append(
+                    ReportIssue(
+                        message=f"malformed result line: {line}",
+                        path=path,
+                        line_number=line_number,
+                    )
+                )
+                continue
+
         if "..." not in line:
             continue
         if not line.startswith("Tests."):
@@ -114,7 +150,12 @@ def parse_report(path: Path) -> Report:
         name_text, separator, status_text = line.partition("...")
         name = name_text.strip()
         status = status_text.strip()
-        if not separator or not name:
+        if (
+            not separator
+            or not name.startswith("Tests.")
+            or len(name) == len("Tests.")
+            or any(character.isspace() for character in name)
+        ):
             issues.append(
                 ReportIssue(
                     message=f"malformed result line: {line}",
@@ -178,19 +219,14 @@ def escape_annotation_text(value: str) -> str:
 
 def escape_annotation_property(value: str) -> str:
     """Escape a file or property value in a GitHub Actions annotation."""
-    return (
-        escape_annotation_text(value)
-        .replace(" ", "%20")
-    )
+    return escape_annotation_text(value).replace(" ", "%20")
 
 
-def print_github_annotations(
-    reports: Sequence[Report],
-) -> None:
+def print_github_annotations(reports: Sequence[Report]) -> None:
     """Print individual Failed, Error, and report-issue annotations."""
     for report in reports:
         for record in report.records:
-            if record.status not in ("Failed", "Error"):
+            if record.status not in FAILURE_STATUSES:
                 continue
             path = escape_annotation_property(str(record.path))
             message = escape_annotation_text(
@@ -273,7 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if any(report.issue_count for report in reports):
         return 1
     if any(
-        record.status in ("Failed", "Error")
+        record.status in FAILURE_STATUSES
         for report in reports
         for record in report.records
     ):

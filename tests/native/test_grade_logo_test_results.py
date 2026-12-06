@@ -4,14 +4,14 @@ These tests cover setup failures, malformed reports, individual statuses,
 aggregate exit behavior, and GitHub Actions annotation formatting.
 """
 
-from contextlib import redirect_stdout
 import importlib.util
-from io import StringIO
-from pathlib import Path
 import sys
 import tempfile
-from typing import Protocol, Sequence, cast
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from typing import Protocol, Sequence, cast
 from unittest.mock import patch
 
 
@@ -323,6 +323,19 @@ class GradeLogoTestResultsTests(unittest.TestCase):
         self.assertIn("::error file=", text)
         self.assertIn("Tests.Fail... Failed", text)
         self.assertIn("Tests.Broken... Error", text)
+
+    def test_github_actions_issue_annotation(self) -> None:
+        """Emit an error annotation for a setup or malformed-report issue."""
+        with tempfile.TemporaryDirectory() as name:
+            path = self.write_report(Path(name), "")
+            output = StringIO()
+            with redirect_stdout(output):
+                status = main(["--github-actions", str(path)])
+
+        self.assertEqual(status, 1)
+        text = output.getvalue()
+        self.assertIn("::error file=", text)
+        self.assertIn("empty result file", text)
 
 
 def suite() -> unittest.TestSuite:
