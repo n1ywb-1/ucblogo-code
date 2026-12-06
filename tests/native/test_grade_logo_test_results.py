@@ -5,13 +5,62 @@ aggregate exit behavior, and GitHub Actions annotation formatting.
 """
 
 from contextlib import redirect_stdout
+import importlib.util
 from io import StringIO
 from pathlib import Path
+import sys
 import tempfile
-from typing import Sequence
+from typing import cast, Protocol, Sequence
 import unittest
 
-from scripts.grade_logo_test_results import main, parse_report
+
+class ResultRecordProtocol(Protocol):
+    """Typing contract for one parsed result record."""
+
+    status: str
+
+
+class ReportIssueProtocol(Protocol):
+    """Typing contract for one parsed report issue."""
+
+    message: str
+
+
+class ReportProtocol(Protocol):
+    """Typing contract for a parsed Logo result report."""
+
+    records: tuple[ResultRecordProtocol, ...]
+    issues: tuple[ReportIssueProtocol, ...]
+    passed_count: int
+    failed_count: int
+    error_count: int
+    issue_count: int
+
+
+class GraderModuleProtocol(Protocol):
+    """Typing contract for the dynamic grader module import."""
+
+    def main(self, argv: Sequence[str] | None = None) -> int:
+        """Return the grader command status."""
+
+    def parse_report(self, path: Path) -> ReportProtocol:
+        """Parse one Logo result report."""
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "grade-logo-test-results.py"
+SPEC = importlib.util.spec_from_file_location(
+    "grade_logo_test_results",
+    SCRIPT,
+)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("unable to load grade-logo-test-results.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
+SPEC.loader.exec_module(MODULE)
+GRADER = cast(GraderModuleProtocol, MODULE)
+main = GRADER.main
+parse_report = GRADER.parse_report
 
 
 class GradeLogoTestResultsTests(unittest.TestCase):
@@ -42,7 +91,7 @@ class GradeLogoTestResultsTests(unittest.TestCase):
         self.assertEqual(report.issue_count, 0)
         self.assertEqual(
             [record.status for record in report.records],
-            ("Ok", "Failed", "Error"),
+            ["Ok", "Failed", "Error"],
         )
 
     def test_ignores_non_result_header_and_completion_text(self) -> None:
