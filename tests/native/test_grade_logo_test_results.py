@@ -10,8 +10,9 @@ from io import StringIO
 from pathlib import Path
 import sys
 import tempfile
-from typing import cast, Protocol, Sequence
+from typing import Protocol, Sequence, cast
 import unittest
+from unittest.mock import patch
 
 
 class ResultRecordProtocol(Protocol):
@@ -24,6 +25,7 @@ class ReportIssueProtocol(Protocol):
     """Typing contract for one parsed report issue."""
 
     message: str
+    line_number: int | None
 
 
 class ReportProtocol(Protocol):
@@ -134,6 +136,30 @@ class GradeLogoTestResultsTests(unittest.TestCase):
         self.assertEqual(report.issue_count, 1)
         self.assertIn("malformed", report.issues[0].message.casefold())
 
+    def test_rejects_test_line_missing_ellipsis(self) -> None:
+        """Reject a test-like line that lacks the ellipsis separator."""
+        with tempfile.TemporaryDirectory() as name:
+            path = self.write_report(
+                Path(name),
+                "Tests.Pass Ok\n",
+            )
+            report = parse_report(path)
+
+        self.assertEqual(report.issue_count, 1)
+        self.assertIn("malformed", report.issues[0].message.casefold())
+
+    def test_rejects_test_line_missing_name(self) -> None:
+        """Reject a result line whose test name is empty."""
+        with tempfile.TemporaryDirectory() as name:
+            path = self.write_report(
+                Path(name),
+                "Tests... Ok\n",
+            )
+            report = parse_report(path)
+
+        self.assertEqual(report.issue_count, 1)
+        self.assertIn("malformed", report.issues[0].message.casefold())
+
     def test_rejects_missing_report(self) -> None:
         """Report a missing result file as setup failure."""
         with tempfile.TemporaryDirectory() as name:
@@ -173,6 +199,24 @@ class GradeLogoTestResultsTests(unittest.TestCase):
 
         self.assertEqual(report.issue_count, 1)
         self.assertIn("utf-8", report.issues[0].message.casefold())
+        self.assertEqual(report.issues[0].line_number, 2)
+
+    def test_rejects_unreadable_report(self) -> None:
+        """Report filesystem read failures as setup failures."""
+        with tempfile.TemporaryDirectory() as name:
+            path = self.write_report(
+                Path(name),
+                "Tests.Pass... Ok\n",
+            )
+            with patch.object(
+                Path,
+                "read_bytes",
+                side_effect=OSError("permission denied"),
+            ):
+                report = parse_report(path)
+
+        self.assertEqual(report.issue_count, 1)
+        self.assertIn("unable to read", report.issues[0].message.casefold())
 
     def test_normalizes_crlf_and_whitespace(self) -> None:
         """Trim line whitespace and accept CRLF report files."""
