@@ -78,8 +78,6 @@ EXTRA_DIST = eval.h globals.h gpl_text.h LogoFrame.h logo.h		\
  wxGraphics.h wxMain.h wxTerminal.h wxCommandHistory.h			\
  wxTurtleGraphics.h xgraphics.h
 
-EXTRA_DIST += scripts/grade-logo-test-results.py
-
 # Source for utility program for regenerating ./helpfiles/ from ./usermanual
 # See below; needs to run in build environment.
 EXTRA_DIST += makehelp.c
