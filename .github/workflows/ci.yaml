@@ -64,7 +64,8 @@ jobs:
         -f $GITHUB_WORKSPACE/logo-unit-test-results.txt
         -x
     - name: Grade Tests
-      if: always()  # Run even if the preceding UnitTests step failed.
+      # Run after UnitTests even if it fails; emit error annotations and fail for test or report failures.
+      if: always()
       run: |
         python3 scripts/grade-logo-test-results.py \
           --github-actions logo-unit-test-results.txt
