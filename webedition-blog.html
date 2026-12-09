@@ -1,0 +1,95 @@
+<p>In collaboration with Brian Harvey, I’m pleased to announce an early preview of <strong>UCB Logo Web Edition</strong>: the original UCB Logo interpreter, lovingly packaged as an offline-capable Progressive Web App with SVG turtle graphics.</p>
+<p><strong><a href="https://n1ywb-1.github.io/ucblogo-code/ucblogo.html">Run UCB Logo Web Edition now</a></strong></p>
+<p>This is an early preview, so expect rough edges and the occasional breaking change. It is also real UCB Logo, not a Logo-inspired imitation. The original C interpreter has been ported to WebAssembly with Emscripten, including the features that make UCB Logo itself: the interactive evaluator, lists, higher-order operations, macros, and more.</p>
+<h2 id="why-bring-logo-to-the-web">Why bring Logo to the web?</h2>
+<p>A browser is the most widely available computing environment we have. That matters for Logo: people should be able to experiment, learn, and share programs without first installing a compiler, choosing an operating system, or owning a desktop computer.</p>
+<p>Other Logo-family environments have flourished on the web while UCB Logo has mostly remained a native application. WebAssembly now makes it practical to run the full interpreter in a browser, rather than rebuilding a smaller lookalike in JavaScript.</p>
+<p>The Web Edition is designed for phones as well as desktops. Mobile users get soft keys for punctuation that is awkward to type on an on-screen keyboard, while SVG lets turtle drawings scale cleanly from a small phone to a large display.</p>
+<h2 id="what-works-today">What works today</h2>
+<p>The preview includes:</p>
+<ul>
+<li>An interactive Logo command line with history and word suggestions</li>
+<li>A built-in source editor</li>
+<li>SVG turtle graphics that remain sharp at different display sizes</li>
+<li>SVG export for saving and sharing drawings</li>
+<li>Experimental frame-by-frame animation</li>
+<li>SVG sprites, including custom turtle shapes made with <code>makesprite</code></li>
+<li>Text-to-speech controls and optional spoken Logo output</li>
+<li>Tone generation</li>
+<li>Source upload and download</li>
+<li>A persistent virtual filesystem backed by browser storage</li>
+<li>Offline support, including an installable Progressive Web App</li>
+<li>A searchable Help dialog with Logo words, the UCB Logo manual, and the Web Edition documentation</li>
+<li>Experimental two-way interoperability between Logo and JavaScript</li>
+</ul>
+<p>The Web Edition also follows the operating system’s light or dark appearance by default. You can override that preference in Settings or with <code>setdarkmode</code>.</p>
+<h3 id="svg-turtle-graphics">SVG turtle graphics</h3>
+<p>SVG is a natural fit for turtle geometry. Drawings stay crisp, can be displayed at almost any resolution, and can be opened in other graphics tools. The Web Edition can also render the turtle itself as SVG, so a drawing can become a reusable sprite.</p>
+<p>The preview includes a real-time animation facility based on the browser’s animation frame API. Logo remains available for interactive development while an animation runs:</p>
+<pre class="logo"><code>make &quot;animationact [setheading towards mousepos fd :animationdelta * 0.2]
+animationstart</code></pre>
+<p>In this example the turtle continuously turns toward the pointer and follows it. Animation features are experimental and may change.</p>
+<h3 id="logo-meets-javascript">Logo meets JavaScript</h3>
+<p>Web Edition can call JavaScript from Logo:</p>
+<pre class="logo"><code>runjs &quot;|console.log(&#39;Called JS from Logo&#39;)|</code></pre>
+<p>JavaScript can also send a command to Logo:</p>
+<pre class="javascript"><code>runLogo(&quot;pr [Called Logo from JS]&quot;)</code></pre>
+<p>This is useful for reaching browser APIs and experimenting with the DOM, but it is not a security boundary. The preview uses JavaScript <code>eval()</code> and Logo evaluation for this interoperability, so only run code you trust.</p>
+<p>Values crossing the bridge are converted to Logo-readable text. Numbers, booleans, strings, arrays, objects, <code>null</code>, and <code>undefined</code> have documented preview behavior, but there is no general object-marshalling layer yet.</p>
+<h2 id="works-offline">Works offline</h2>
+<p>Once the app has loaded, the interpreter can run without a network connection. On supported devices, the browser’s <strong>Add to Home Screen</strong> or <strong>Install App</strong> action can turn it into a standalone Progressive Web App.</p>
+<p>Logo files are stored in a virtual filesystem because web pages cannot freely access the host filesystem. Open <strong>Settings &gt; Browser storage</strong> to inspect the current storage state, request persistent storage, and see recent save errors.</p>
+<p>Persistent storage is browser-controlled. A grant means the browser has agreed to protect the site’s data from automatic eviction; it is not a backup. Keep separate copies of important programs and data, especially on mobile devices.</p>
+<h2 id="accessibility">Accessibility</h2>
+<p>Accessibility is part of the design goal, but it is not finished.</p>
+<p>Terminal output can be read by assistive technology, and the Web Edition already includes text-to-speech. Support across the entire interface—command entry, editing, dialogs, autocomplete, focus behavior, settings, and turtle drawings—still needs careful testing with screen readers and with people who use assistive technology.</p>
+<p>The roadmap includes:</p>
+<ul>
+<li>Keyboard and screen-reader audits of every workflow</li>
+<li>More predictable input, output, history, and autocomplete announcements</li>
+<li>An accessible description model for complex turtle drawings</li>
+<li>Better handling of animations and reduced-motion preferences</li>
+<li>Optional color-vision, grayscale, and pattern-based drawing modes</li>
+<li>Braille and tactile-graphics research</li>
+</ul>
+<p>There is also a longer-term plan for an optional built-in screen reader. It would complement third-party screen readers rather than replace standard browser accessibility.</p>
+<h2 id="what-is-still-missing">What is still missing?</h2>
+<p>The core Logo language runs in the web build, but the preview does not yet reproduce every facility of the native editions.</p>
+<p>Some terminal-oriented words are not implemented because the browser terminal is currently “dumb.” These include <code>standout</code>, <code>setcursor</code>, <code>settextcolor</code>, font and text-size controls, and related cursor or margin commands.</p>
+<p>Several bitmap-era graphics words do not map directly to SVG, including <code>scrunch</code>, <code>refresh</code>, <code>norefresh</code>, <code>savepict</code>, <code>loadpict</code>, and <code>epspict</code>. SVG export is the recommended replacement for saving Web Edition drawings. Erasing is emulated with a mask layer; it generally looks right, but it is not pixel-identical to a bitmap erase.</p>
+<p>The browser cannot provide a process shell, so <code>shell</code> is unavailable there. The experimental <code>runjs</code> word is the web-oriented alternative for interacting with supported browser capabilities. <code>shell</code> continues to work in the Node.js build.</p>
+<p>These gaps do not change the syntax or core behavior of Logo, but early-preview users should check native-specific assumptions before moving an existing program.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>WebAssembly provides a low-level virtual processor and linear memory, but it does not provide the operating-system services expected by UCB Logo. Emscripten supplies the POSIX-like runtime needed to compile and run the C interpreter in the browser.</p>
+<p>The larger challenge is responsiveness. A traditional C program runs synchronously, while a browser must keep servicing its event loop. Asyncify allows synchronous C code to suspend and resume around asynchronous browser calls. UCB Logo uses that mechanism to yield regularly without adding a costly clock check at every opportunity.</p>
+<p>Those yields let the interpreter:</p>
+<ul>
+<li>Keep the page responsive</li>
+<li>Render terminal and turtle-graphics updates</li>
+<li>Receive mouse, keyboard, and stop events</li>
+<li>Continue running long or interactive Logo programs</li>
+</ul>
+<p>Logo runs like a terminate-and-stay-resident program: its main function returns, but the runtime remains alive so JavaScript can call back into the Logo evaluator. Animation can therefore be interactive instead of taking over the page.</p>
+<h2 id="supported-platforms">Supported platforms</h2>
+<p>The preview is intended for current versions of:</p>
+<ul>
+<li>Chrome</li>
+<li>Firefox</li>
+<li>Edge</li>
+<li>Safari</li>
+<li>Node.js</li>
+</ul>
+<p>Mobile browser support is part of the design, but Safari behavior around installation and storage eviction still needs more testing. Terminal input in Node.js is also currently incomplete, although Node remains useful for noninteractive testing.</p>
+<h2 id="try-the-preview">Try the preview</h2>
+<p>Open <strong><a href="https://n1ywb-1.github.io/ucblogo-code/ucblogo.html">UCB Logo Web Edition</a></strong>, draw something, open the editor, or explore the Help browser. On a phone, use the browser’s <strong>Add to Home Screen</strong> or install action if you want the app-like experience.</p>
+<p>This is the beginning rather than the finish line. Test reports, accessibility feedback, browser-specific findings, and examples of programs that behave differently from native UCB Logo are all welcome.</p>
+<p>Project source: <a href="https://github.com/n1ywb-1/ucblogo-code">n1ywb-1/ucblogo-code</a></p>
+<p>Upstream UCB Logo: <a href="https://github.com/jrincayc/ucblogo-code">jrincayc/ucblogo-code</a></p>
+<p>Manual: <a href="https://people.eecs.berkeley.edu/~bh/v2ch14/manual.html">UCB Logo manual</a></p>
+<p>Thanks to Brian Harvey and Joshua Cogliati for collaborating on this port.</p>
+<!--
+Co-authored by GitHub Copilot. Scope: blog announcement rewrite. Model: MAI
+Code 2; reasoning-effort setting unavailable. Elapsed wall-clock time: 2 minutes
+7 seconds. Energy (kWh) and CO2: unavailable; no measured data or defensible
+estimation inputs.
+-->
