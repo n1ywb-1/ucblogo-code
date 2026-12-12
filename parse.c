@@ -169,9 +169,17 @@ charmode_off();
     } */   /* 6.0 */
     while (c != EOF && (vbar || paren || bracket || brace || c != '\n')
 		    && NOT_THROWING) {
-	if (dribbling) rd_putc(c, dribblestream);
+	if (dribbling) {
+	    rd_putc(c, dribblestream);
+	    if (c == '\n' && flush_dribble_stream() != 0)
+		err_logo(FILE_ERROR, NIL);
+	}
 	if (!raw && c == '\\' && (c = rd_getc(strm)) != EOF) {
-	    if (dribbling) rd_putc(c, dribblestream);
+	    if (dribbling) {
+		rd_putc(c, dribblestream);
+		if (c == '\n' && flush_dribble_stream() != 0)
+		    err_logo(FILE_ERROR, NIL);
+	    }
 	    c = setparity(c);
 	    this_type = BACKSLASH_STRING;
 	    if (c == setparity('\n') && strm == stdin) {
@@ -220,7 +228,11 @@ charmode_off();
 		gotspc = 1;
 		c = rd_getc(strm);
 	    }
-	    if (dribbling) rd_putc(c, dribblestream);
+	    if (dribbling) {
+		rd_putc(c, dribblestream);
+		if (c == '\n' && flush_dribble_stream() != 0)
+		    err_logo(FILE_ERROR, NIL);
+	    }
 	    if (c != '\n' && gotspc) into_line(' ');
 	    into_line(c);
 	    if (c == '\n') {
@@ -239,8 +251,11 @@ charmode_off();
     }
     *phys_line = '\0';
     input_blocking = 0;
-    if (dribbling)
+    if (dribbling) {
 	rd_putc('\n', dribblestream);
+	if (flush_dribble_stream() != 0)
+	    err_logo(FILE_ERROR, NIL);
+    }
     if (c == EOF && strm == stdin) {
 	if (interactive) clearerr(stdin);
 	rd_print_prompt("\n");

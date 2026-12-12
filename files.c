@@ -187,14 +187,24 @@ NODE *ldribble(NODE *arg) {
 	err_logo(ALREADY_DRIBBLING, NIL);
     else {
 	dribblestream = open_file(car(arg), "w+");
-	if (dribblestream == NULL) err_logo(CANT_OPEN_ERROR, car(arg));
+	if (dribblestream == NULL)
+	    err_logo(CANT_OPEN_ERROR, car(arg));
+	else if (flush_dribble_stream() != 0)
+	    err_logo(FILE_ERROR, NIL);
     }
     return(UNBOUND);
 }
 
 NODE *lnodribble(NODE *args) {
     if (dribblestream != NULL) {
-	fclose(dribblestream);
+	if (flush_dribble_stream() != 0) {
+	    err_logo(FILE_ERROR, NIL);
+	    fclose(dribblestream);
+	    dribblestream = NULL;
+	    return UNBOUND;
+	}
+	if (fclose(dribblestream) != 0)
+	    err_logo(FILE_ERROR, NIL);
 	dribblestream = NULL;
     }
     return(UNBOUND);
