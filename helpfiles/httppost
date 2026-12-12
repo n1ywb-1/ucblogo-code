@@ -1,0 +1,18 @@
+HTTPPOST url body
+(HTTPPOST url body timeout)
+
+	Sends an HTTP POST request to url with body and returns a two-member
+	list containing the HTTP status and response body:
+
+		[status body]
+
+	This primitive is available in the wx implementation. The body is sent
+	as application/json. The optional timeout is measured in seconds and
+	defaults to 180. A timeout of zero uses the default. A response body
+	larger than 1048576 bytes is an error.
+
+	HTTPPOST supports only http:// URLs on host 127.0.0.1, the local
+	machine. Any other host, including localhost and IPv6 addresses, is
+	an error. HTTPS URLs are not supported. Logo does not respond to
+	input, including the Stop button, until the reply arrives or the
+	timeout expires.
