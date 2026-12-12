@@ -184,6 +184,7 @@ extern int x_margin, y_margin;
 extern NODE *Fullprintp;
 extern void update_coords(char);
 extern void print_char(FILE *, char);
+extern int flush_dribble_stream(void);
 extern void print_space(FILE *);
 extern void ndprintf(FILE *, char *, ...);
 extern void real_print_help(FILE *, NODE *, int, int);

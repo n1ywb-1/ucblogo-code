@@ -315,6 +315,12 @@ NODE *liffalse(NODE *args) {
 
 void prepare_to_exit(BOOLEAN okay) {
 
+    if (dribblestream != NULL) {
+	flush_dribble_stream();
+	fclose(dribblestream);
+	dribblestream = NULL;
+    }
+
 #ifdef HAVE_WX
 	extern void doClose();
 	doClose();

@@ -24,12 +24,27 @@
 #include "logo.h"
 #include "globals.h"
 #include <stdarg.h>
+#ifdef HAVE_UNISTD_H
+#include <unistd.h>
+#endif
 
 int print_stringlen;
 char *print_stringptr;
 int force_printwidth = -1, force_printdepth = -1;
 int x_margin=0, y_margin=0;
 void real_print_node(FILE *, NODE *, int, int);
+
+int flush_dribble_stream(void) {
+    if (dribblestream != NULL) {
+	if (fflush(dribblestream) != 0)
+	    return -1;
+#ifdef HAVE_UNISTD_H
+	if (fsync(fileno(dribblestream)) != 0)
+	    return -1;
+#endif
+    }
+    return 0;
+}
 
 void update_coords(char ch) {
     int i;
@@ -98,8 +113,11 @@ void print_char(FILE *strm, char ch) {
 	} else	    /* printing to stream but not screen */
 	    rd_putc(ch, strm);
 	if (strm == stdout) {
-	    if (dribblestream != NULL)
+	    if (dribblestream != NULL) {
 		rd_putc(ch, dribblestream);
+		if (ch == '\n' && flush_dribble_stream() != 0)
+		    err_logo(FILE_ERROR, NIL);
+	    }
 	    update_coords(ch);
 	}
     } else {	    /* printing to string */
