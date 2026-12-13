@@ -1,7 +1,7 @@
 logolibdir=$(pkgdatadir)/logolib
 
 dist_logolib_DATA = RENAME-GRAVE-ACCENT RENAME-NUMBER-SIGN agent.post	\
- backslashedp backslashedQ buryall buryname cascade cascade.2 case	\
+ asklogo asklogomixed asktext backslashedp backslashedQ buryall buryname cascade cascade.2 case	\
  closeall combine cond crossmap dequeue do.until do.while edall edn	\
  edns edpl edpls edps emacs.debug ern erpl filep fileQ filter find	\
  for foreach gensym ignore invoke iseq jsonfield jsonstring localmake macroexpand map	\
