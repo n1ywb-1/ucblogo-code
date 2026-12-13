@@ -481,7 +481,7 @@ END
 TO Tests.Agent.AskLogo.Error
   IF NOT PROCEDUREP "ASKLOGO [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedLogo)
-  LOCALMAKE "extra |Caller detail|
+  LOCALMAKE "extra "|Caller detail|
   OUTPUT (Tests.Agent.AskError "ASKLOGO :fixed "prompt :extra)
 END
 
@@ -494,7 +494,7 @@ END
 TO Tests.Agent.AskLogoMixed.Error
   IF NOT PROCEDUREP "ASKLOGOMIXED [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedLogoMixed)
-  LOCALMAKE "extra |Caller detail|
+  LOCALMAKE "extra "|Caller detail|
   OUTPUT (Tests.Agent.AskError "ASKLOGOMIXED :fixed "prompt :extra)
 END
 
@@ -507,6 +507,6 @@ END
 TO Tests.Agent.AskText.Error
   IF NOT PROCEDUREP "ASKTEXT [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedText)
-  LOCALMAKE "extra |Caller detail|
+  LOCALMAKE "extra "|Caller detail|
   OUTPUT (Tests.Agent.AskError "ASKTEXT :fixed "prompt :extra)
 END
