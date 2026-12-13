@@ -16,3 +16,7 @@ HTTPPOST url body
 	an error. HTTPS URLs are not supported. Logo does not respond to
 	input, including the Stop button, until the reply arrives or the
 	timeout expires.
+
+	HTTPPOST only sends and returns bytes. It does not run a response or
+	call any external tool. MODELREQUEST and the ASK words use this boundary
+	for local Ollama chat requests.

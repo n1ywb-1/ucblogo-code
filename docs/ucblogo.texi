@@ -1946,6 +1946,7 @@ ask :dashedbig [forward 25]
 @menu
 * TRANSMITTERS::                
 * RECEIVERS::                   
+* LOCAL MODEL ACCESS::
 * FILE ACCESS::                 
 * TERMINAL ACCESS::             
 @end menu
@@ -2050,7 +2051,7 @@ is a list it is printed inside square brackets.
 @xref{PRINT} .
 
 
-@node  RECEIVERS, FILE ACCESS, TRANSMITTERS, COMMUNICATION
+@node  RECEIVERS, LOCAL MODEL ACCESS, TRANSMITTERS, COMMUNICATION
 @section Receivers
 
 @menu
@@ -2204,7 +2205,94 @@ that DOS-style commands are understood; use @code{dir} rather than @code{ls}).
 The non-wxWidgets version behaves like the DOS version.
 
 
-@node  FILE ACCESS, TERMINAL ACCESS, RECEIVERS, COMMUNICATION
+@node  LOCAL MODEL ACCESS, FILE ACCESS, RECEIVERS, COMMUNICATION
+@section Local Model Access
+
+The wx implementation can request text from an Ollama-compatible local
+chat service.  The model output is returned as data and is never run
+automatically.  Network access is limited to literal HTTP host
+@code{127.0.0.1}.  Requests block Logo and the wx window until the response
+arrives or the timeout expires.
+
+@menu
+* HTTPPOST::
+* MODELREQUEST::
+* ASKLOGO::
+* ASKLOGOMIXED::
+* ASKTEXT::
+@end menu
+
+@node HTTPPOST, MODELREQUEST, LOCAL MODEL ACCESS, LOCAL MODEL ACCESS
+@unnumberedsubsec httppost
+
+@example
+HTTPPOST url body
+(HTTPPOST url body timeout)
+@end example
+
+Sends an HTTP POST request and outputs a two-member list containing the
+status and response body.  The body is sent as @code{application/json}.
+Only @code{http://127.0.0.1} is accepted.  The primitive does not run,
+parse, or interpret the response.
+
+@node MODELREQUEST, ASKLOGO, HTTPPOST, LOCAL MODEL ACCESS
+@unnumberedsubsec modelrequest
+
+@example
+(MODELREQUEST prompt system-text history timeout)
+@end example
+
+Sends one Ollama chat request and outputs
+@w{@code{[status text updated-history]}}.  History is an explicit list of
+two-member @code{[role content]} pairs whose roles are @code{user} or
+@code{assistant}.  A successful response appends the current user and
+assistant messages to a copy of the caller's history.  Failed requests
+leave history unchanged.
+
+The global variables @code{AGENTURL}, @code{AGENTMODEL}, and
+@code{AGENTTIMEOUT} select the endpoint, model, and ASK-word timeout.
+Defaults are established for local Ollama use.  @code{MODELREQUEST}
+uses its timeout input rather than @code{AGENTTIMEOUT}.
+
+@node ASKLOGO, ASKLOGOMIXED, MODELREQUEST, LOCAL MODEL ACCESS
+@unnumberedsubsec asklogo
+
+@example
+ASKLOGO prompt
+(ASKLOGO prompt system-text)
+@end example
+
+Outputs a response requested as UCBLogo source only.  Optional caller
+system text is appended after the fixed instruction.  The word outputs the
+text without printing or executing it.
+
+@node ASKLOGOMIXED, ASKTEXT, ASKLOGO, LOCAL MODEL ACCESS
+@unnumberedsubsec asklogomixed
+
+@example
+ASKLOGOMIXED prompt
+(ASKLOGOMIXED prompt system-text)
+@end example
+
+Outputs a response requested as concise prose plus clearly separated
+UCBLogo source.  The word outputs the data without printing or executing
+it automatically.
+
+@node ASKTEXT, , ASKLOGOMIXED, LOCAL MODEL ACCESS
+@unnumberedsubsec asktext
+
+@example
+ASKTEXT prompt
+(ASKTEXT prompt system-text)
+@end example
+
+Outputs general text without printing or executing it automatically.
+On a non-successful model response, each ASK operation raises an ordinary
+Logo error containing the diagnostic text; it can be caught with
+@code{CATCH "ERROR}.
+
+
+@node  FILE ACCESS, TERMINAL ACCESS, LOCAL MODEL ACCESS, COMMUNICATION
 @section File Access
 
 @menu
