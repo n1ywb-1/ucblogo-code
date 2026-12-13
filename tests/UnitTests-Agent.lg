@@ -353,15 +353,15 @@ END
 ;; B4: ASK wrapper tests
 
 TO Tests.Agent.AskFixedLogo
-  OUTPUT |Respond with UCBLogo source only. Do not include prose, Markdown fences, explanation, or instructions to execute the source.|
+  OUTPUT "|Respond with UCBLogo source only. Do not include prose, Markdown fences, explanation, or instructions to execute the source.|
 END
 
 TO Tests.Agent.AskFixedLogoMixed
-  OUTPUT |Respond with concise prose and clearly separated UCBLogo source. Label the source section clearly. Do not execute or instruct execution of the source.|
+  OUTPUT "|Respond with concise prose and clearly separated UCBLogo source. Label the source section clearly. Do not execute or instruct execution of the source.|
 END
 
 TO Tests.Agent.AskFixedText
-  OUTPUT |Respond with general text. Do not use or add UCBLogo source instructions unless they are necessary to answer the prompt.|
+  OUTPUT "|Respond with general text. Do not use or add UCBLogo source instructions unless they are necessary to answer the prompt.|
 END
 
 TO Tests.Agent.AskArityMatches? :word
