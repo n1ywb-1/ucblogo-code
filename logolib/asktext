@@ -1,0 +1,17 @@
+;;; -*- logo -*-
+
+TO ASKTEXT :prompt [:extra (WORD)]
+  LOCALMAKE "system "|Respond with general text. Do not use or add UCBLogo source instructions unless they are necessary to answer the prompt.|
+  IF NOT EMPTY? :extra [
+    MAKE "system (WORD :system (CHAR 10) :extra)
+  ]
+  LOCALMAKE "timeout 120
+  IF NAME? "agenttimeout [MAKE "timeout :agenttimeout]
+  LOCALMAKE "response (MODELREQUEST :prompt :system [] :timeout)
+  LOCALMAKE "status FIRST :response
+  LOCALMAKE "text FIRST (BF :response)
+  IF (AND [(GREATEREQUAL? :status 200)] [(LESSEQUAL? :status 299)]) [
+    OUTPUT :text
+  ]
+  (THROW "ERROR :text)
+END

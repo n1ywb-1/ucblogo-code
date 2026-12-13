@@ -1,0 +1,30 @@
+;;; -*- logo -*-
+
+TO JSONSTRING :text
+  LOCALMAKE "out (CHAR 34)
+  WHILE [NOT EMPTY? :text] [
+    LOCALMAKE "ch FIRST :text
+    LOCALMAKE "code RAWASCII :ch
+    MAKE "text BF :text
+    IFELSE (EQUAL? :code 34) [
+      MAKE "out (WORD :out (CHAR 92) (CHAR 34))
+    ] [
+      IFELSE (EQUAL? :code 92) [
+        MAKE "out (WORD :out (CHAR 92) (CHAR 92))
+      ] [
+        IFELSE (EQUAL? :code 10) [
+          MAKE "out (WORD :out (CHAR 92) "n)
+        ] [
+          IFELSE (EQUAL? :code 9) [
+            MAKE "out (WORD :out (CHAR 92) "t)
+          ] [
+            MAKE "out (WORD :out :ch)
+          ]
+        ]
+      ]
+    ]
+  ]
+  OUTPUT (WORD :out (CHAR 34))
+END
+
+BURY "JSONSTRING

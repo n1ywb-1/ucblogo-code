@@ -1,0 +1,200 @@
+;;; -*- logo -*-
+
+TO JSONFIELD.STARTS? :text :prefix
+  IF EMPTY? :prefix [OUTPUT "true]
+  WHILE [NOT EMPTY? :prefix] [
+    IF EMPTY? :text [OUTPUT "false]
+    IF NOT (EQUAL? (RAWASCII (FIRST :text)) (RAWASCII (FIRST :prefix))) [OUTPUT "false]
+    MAKE "text BF :text
+    MAKE "prefix BF :prefix
+  ]
+  OUTPUT "true
+END
+
+TO JSONFIELD.SKIP :text [:count 1]
+  REPEAT :count [IF NOT EMPTY? :text [MAKE "text BF :text]]
+  OUTPUT :text
+END
+
+TO JSONFIELD.SKIPWS :text
+  LOCALMAKE "done "false
+  WHILE [NOT :done] [
+    IFELSE EMPTY? :text [MAKE "done "true] [
+      LOCALMAKE "code RAWASCII (FIRST :text)
+      IFELSE (EQUAL? :code 32) [MAKE "text BF :text] [
+        IFELSE (EQUAL? :code 9) [MAKE "text BF :text] [
+          IFELSE (EQUAL? :code 10) [MAKE "text BF :text] [
+            IFELSE (EQUAL? :code 11) [MAKE "text BF :text] [
+              IFELSE (EQUAL? :code 12) [MAKE "text BF :text] [
+                IFELSE (EQUAL? :code 13) [MAKE "text BF :text] [MAKE "done "true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+  OUTPUT :text
+END
+
+TO JSONFIELD.PREFIX :text :prefix
+  OUTPUT (JSONFIELD.STARTS? :text :prefix)
+END
+
+TO JSONFIELD.HEXVALUE :ch
+  LOCALMAKE "code RAWASCII :ch
+  IF (GREATEREQUAL? :code 48) [
+    IF (LESSEQUAL? :code 57) [OUTPUT :code-48]
+  ]
+  IF (GREATEREQUAL? :code 65) [
+    IF (LESSEQUAL? :code 70) [OUTPUT :code-55]
+  ]
+  IF (GREATEREQUAL? :code 97) [
+    IF (LESSEQUAL? :code 102) [OUTPUT :code-87]
+  ]
+  OUTPUT -1
+END
+
+TO JSONFIELD.HEX4 :text
+  IF (LESS? (COUNT :text) 4) [OUTPUT -1]
+  LOCALMAKE "code 0
+  REPEAT 4 [
+    LOCALMAKE "digit (JSONFIELD.HEXVALUE (FIRST :text))
+    IF (LESS? :digit 0) [OUTPUT -1]
+    MAKE "code (:code * 16) + :digit
+    MAKE "text BF :text
+  ]
+  OUTPUT :code
+END
+
+TO JSONFIELD.UNESCAPE :text
+  LOCALMAKE "out (WORD)
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "slash (CHAR 92)
+
+  WHILE [NOT EMPTY? :text] [
+    LOCALMAKE "ch (FIRST :text)
+    MAKE "text BF :text
+    IF (EQUAL? (RAWASCII :ch) (RAWASCII :quote)) [OUTPUT :out]
+
+    IFELSE (EQUAL? (RAWASCII :ch) (RAWASCII :slash)) [
+      IF EMPTY? :text [(THROW "ERROR "missing)]
+      LOCALMAKE "esc (FIRST :text)
+      MAKE "text BF :text
+
+      IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII :quote)) [
+        MAKE "out (WORD :out :quote)
+      ] [
+        IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII :slash)) [
+          MAKE "out (WORD :out :slash)
+        ] [
+          IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 110))) [
+            MAKE "out (WORD :out (CHAR 10))
+          ] [
+            IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 114))) [
+              MAKE "out (WORD :out (CHAR 13))
+            ] [
+              IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 116))) [
+                MAKE "out (WORD :out (CHAR 9))
+              ] [
+                IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 98))) [
+                  MAKE "out (WORD :out (CHAR 8))
+                ] [
+                  IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 102))) [
+                    MAKE "out (WORD :out (CHAR 12))
+                  ] [
+                    IFELSE (EQUAL? (RAWASCII :esc) (RAWASCII (CHAR 117))) [
+                      IF (LESS? (COUNT :text) 4) [
+                        MAKE "out (WORD :out :slash "u)
+                      ] [
+                        LOCALMAKE "code (JSONFIELD.HEX4 :text)
+                        IFELSE (LESS? :code 0) [
+                          MAKE "out (WORD :out :slash "u)
+                        ] [
+                          LOCALMAKE "hextext (WORD)
+                          REPEAT 4 [
+                            MAKE "hextext (WORD :hextext (FIRST :text))
+                            MAKE "text BF :text
+                          ]
+                          IFELSE (LESS? :code 256) [
+                            MAKE "out (WORD :out (CHAR :code))
+                          ] [
+                            MAKE "out (WORD :out :slash "u :hextext)
+                          ]
+                        ]
+                      ]
+                    ] [
+                      MAKE "out (WORD :out :slash :esc)
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ] [
+      MAKE "out (WORD :out :ch)
+    ]
+  ]
+
+  (THROW "ERROR "missing)
+END
+
+
+TO JSONFIELD.SEARCH :json :key
+  LOCALMAKE "needle (WORD (CHAR 34) :key (CHAR 34))
+  LOCALMAKE "colon (CHAR 58)
+
+  WHILE [NOT EMPTY? :json] [
+    IF (JSONFIELD.STARTS? :json :needle) [
+      LOCALMAKE "after.key (JSONFIELD.SKIP :json (COUNT :needle))
+      MAKE "after.key (JSONFIELD.SKIPWS :after.key)
+      IF (JSONFIELD.PREFIX :after.key :colon) [
+        LOCALMAKE "after.colon (JSONFIELD.SKIP :after.key)
+        MAKE "after.colon (JSONFIELD.SKIPWS :after.colon)
+        OUTPUT :after.colon
+      ]
+    ]
+    MAKE "json BF :json
+  ]
+
+  OUTPUT []
+END
+
+TO JSONFIELD.PARTS :key
+  LOCALMAKE "parts []
+  LOCALMAKE "part (WORD)
+  WHILE [NOT EMPTY? :key] [
+    LOCALMAKE "ch FIRST :key
+    MAKE "key BF :key
+    IFELSE (EQUAL? (RAWASCII :ch) 46) [
+      IF NOT EMPTY? :part [MAKE "parts LPUT :part :parts]
+      MAKE "part (WORD)
+    ] [
+      MAKE "part (WORD :part :ch)
+    ]
+  ]
+  IF NOT EMPTY? :part [MAKE "parts LPUT :part :parts]
+  OUTPUT :parts
+END
+
+TO JSONFIELD.PATH :json :parts
+  IF EMPTY? :parts [OUTPUT :json]
+  LOCALMAKE "tail (JSONFIELD.SEARCH :json (FIRST :parts))
+  IF EMPTY? :tail [OUTPUT []]
+  OUTPUT (JSONFIELD.PATH :tail (BF :parts))
+END
+
+TO JSONFIELD :json :key
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "rest (JSONFIELD.PATH :json (JSONFIELD.PARTS :key))
+  IF EMPTY? :rest [OUTPUT []]
+  MAKE "rest (JSONFIELD.SKIPWS :rest)
+  IF EMPTY? :rest [OUTPUT []]
+  IF NOT (JSONFIELD.PREFIX :rest :quote) [OUTPUT []]
+  MAKE "rest (JSONFIELD.SKIP :rest)
+  OUTPUT (JSONFIELD.UNESCAPE :rest)
+END
+
+BURY [JSONFIELD.SEARCH JSONFIELD.STARTS? JSONFIELD.SKIP JSONFIELD.SKIPWS JSONFIELD.UNESCAPE JSONFIELD.HEXVALUE JSONFIELD.HEX4 JSONFIELD.PREFIX JSONFIELD.PARTS JSONFIELD.PATH]

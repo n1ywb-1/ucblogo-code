@@ -47,6 +47,7 @@ if WX
 # need C++ linker
 ucblogo_SOURCES += wxMain.cpp wxTerminal.cpp wxCommandHistory.cpp wxTurtleGraphics.cpp
 ucblogo_SOURCES += TextEditor.cpp
+ucblogo_SOURCES += http.cpp
 ucblogo_SOURCES += wxterm.c
 else
 # do not need C++ linker, no good way to avoid it though

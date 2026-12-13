@@ -16,7 +16,7 @@ dist_helpfiles_DATA = allopen allowgetset and apply arc arctan arity	\
  fullprintp fullscreen fulltext gc gensym global goto gprop		\
  greaterequalp greaterp heading help hideturtle home ht if ifelse iff	\
  iffalse ift iftrue ignore increasefont int invoke iseq item keyact	\
- keyp label labelsize last left lessequalp lessp linep list listp	\
+ httppost keyp label labelsize last left lessequalp lessp linep list listp	\
  listtoarray ln load loadnoisily loadpict local localmake log10		\
  logoplatform logoversion lowercase lput lshift lt macroexpand macrop	\
  make map mapdse mdarray mditem mdsetitem member memberp minus modulo	\
@@ -39,7 +39,8 @@ dist_helpfiles_DATA = allopen allowgetset and apply arc arctan arity	\
  settc settemploc settextcolor settextfont settextsize setwrite		\
  setwritepos setx setxy sety shape shell show shownp showturtle sin	\
  splitscreen sqrt ss							\
- st standout startup step stepped steppedp stop substringp sum tag	\
+ st standout startup step stepped steppedp stop substringp sum tag asklogo	\
+ asklogomixed asktext modelrequest					\
  test text textscreen textsize thing throw to towards trace traced	\
  tracedp transfer ts turtlemode type unbury unburyall unburyname	\
  unburyonedit unstep until untrace uppercase usealternatenames		\
