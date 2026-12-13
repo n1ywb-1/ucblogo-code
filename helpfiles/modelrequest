@@ -19,3 +19,4 @@ MODELREQUEST prompt system-text history timeout
 	MODELREQUEST is available in the wx implementation. AGENTURL must use
 	HTTP on literal host 127.0.0.1 and path /api/chat. Requests block Logo
 	input and the wx window until completion or timeout.
+
