@@ -230,7 +230,7 @@ TO Tests.Agent.ModelRequest.Error
   LOCALMAKE "rbrace (CHAR 125)
   LOCALMAKE "quote (CHAR 34)
   LOCALMAKE "colon (CHAR 58)
-  LOCALMAKE "body (WORD :lbrace :quote "error :quote :colon :quote |model not found| :quote :rbrace)
+  LOCALMAKE "body (WORD :lbrace :quote "error :quote :colon :quote "|model not found| :quote :rbrace)
   MAKE "Tests.Agent.Post.Response (LIST 404 :body)
 
   LOCALMAKE "history (LIST (LIST "user "old) (LIST "assistant "answer))
@@ -239,7 +239,7 @@ TO Tests.Agent.ModelRequest.Error
 
   OUTPUT (AND [EQUAL? (COUNT :got) 3]
               [EQUAL? (FIRST :got) 404]
-              [EQUAL? (FIRST (BF :got)) |model not found|]
+              [EQUAL? (FIRST (BF :got)) "|model not found|]
               [EQUAL? (LAST :got) :history]
               [EQUAL? :history :history.copy]
               [EQUAL? :Tests.Agent.Post.Calls 1])
