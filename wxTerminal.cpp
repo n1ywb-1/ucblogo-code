@@ -7,6 +7,8 @@
 #endif
 
 #include <iostream>
+#include <cstdio>
+#include <unistd.h>
 
 #ifdef __GNUG__
     #pragma implementation "wxTerminal.h"
@@ -206,6 +208,7 @@ bool LogoApplication::OnInit()
 }
 
 extern "C" int start (int, char **);
+extern "C" void wx_start_stdio_reader();
 
 
 int LogoApplication::OnRun()
@@ -248,6 +251,7 @@ int LogoApplication::OnRun()
   }
 
   // pass control to the interpreter
+  wx_start_stdio_reader();
   start(argc, argv);
 
   // cleanup the captured command line arguments

@@ -30,6 +30,9 @@ extern int main(int, char *[]);
 extern void unblock_input(void);
 extern void delayed_int(void);
 extern NODE *command_line;
+#ifdef SERIALIZE_OBJECTS
+extern logo_node_id_t next_node_id;
+#endif
 
 #if defined(SIG_TAKES_ARG)
 void logo_stop(int);
@@ -108,6 +111,10 @@ extern void mark(NODE *);
 extern void gc(BOOLEAN);
 extern NODE *lgc(NODE *);
 extern NODE *lnodes(NODE *);
+#ifdef __SANITIZE_ADDRESS__
+extern NODE *lasanstatus(NODE *);
+extern NODE *lasanfakestackgc(NODE *);
+#endif
 extern NODE *lsetsegsz(NODE *);
 extern void fill_reserve_tank(void);
 extern void use_reserve_tank(void);
@@ -412,6 +419,9 @@ extern void prepare_to_exit(BOOLEAN);
 extern NODE *lbye(NODE *);
 extern NODE *lwait(NODE *);
 extern NODE *lshell(NODE *);
+#ifdef HAVE_WX
+extern NODE *lhttppost(NODE *);
+#endif
 NODE *runnable_arg(NODE *);
 extern NODE *ltime(NODE *);
 

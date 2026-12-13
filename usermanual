@@ -995,6 +995,103 @@ SHELL command
 	that DOS-style commands are understood; use "dir" rather than "ls").
 	The non-wxWidgets version behaves like the DOS version.
 
+LOCAL MODEL ACCESS
+------------------
+
+HTTPPOST url body
+(HTTPPOST url body timeout)
+
+	Sends an HTTP POST request to url with body and returns a two-member
+	list containing the HTTP status and response body:
+
+		[status body]
+
+	This primitive is available in the wx implementation. The body is sent
+	as application/json. The optional timeout is measured in seconds and
+	defaults to 180. A timeout of zero uses the default. A response body
+	larger than 1048576 bytes is an error.
+
+	HTTPPOST supports only http:// URLs on host 127.0.0.1, the local
+	machine. Any other host, including localhost and IPv6 addresses, is
+	an error. HTTPS URLs are not supported. Logo does not respond to
+	input, including the Stop button, until the reply arrives or the
+	timeout expires.
+
+	HTTPPOST only sends and returns bytes. It does not run a response or
+	call any external tool. MODELREQUEST and the ASK words use this boundary
+	for local Ollama chat requests.
+
+MODELREQUEST prompt system-text history timeout
+(MODELREQUEST prompt system-text history timeout)
+
+	Requests one response from an Ollama-compatible chat endpoint and
+	outputs:
+
+		[status text updated-history]
+
+	History is an explicit list of [role content] pairs. Roles may be
+	"user or "assistant. A success status adds the current prompt and model
+	response to a caller-owned history copy. Failure leaves history
+	unchanged. A non-empty system-text is sent as one leading system
+	message; the empty word sends no system message.
+
+	MODELREQUEST uses the AGENTURL and AGENTMODEL global values. The timeout
+	is measured in seconds. It sends no tools or hidden session state.
+	Model output is never evaluated by this operation.
+
+	MODELREQUEST is available in the wx implementation. AGENTURL must use
+	HTTP on literal host 127.0.0.1 and path /api/chat. Requests block Logo
+	input and the wx window until completion or timeout.
+
+ASKLOGO prompt
+(ASKLOGO prompt system-text)
+
+	Outputs text from a local model. The response is requested as UCBLogo
+	source only. If system-text is supplied, it is appended on a new line
+	after the fixed source-only instruction.
+
+	This operation outputs the response without printing or running it.
+	To validate the returned text, call RUNPARSE explicitly. Execution
+	requires a separate explicit RUN.
+
+	ASKLOGO uses AGENTURL, AGENTMODEL, and AGENTTIMEOUT. A non-successful
+	response raises a Logo error whose message is the model or request
+	diagnostic. The error can be caught with CATCH "ERROR.
+
+	ASKLOGO is available in the wx implementation and makes a blocking
+	request to an Ollama-compatible service at 127.0.0.1.
+
+ASKLOGOMIXED prompt
+(ASKLOGOMIXED prompt system-text)
+
+	Outputs text from a local model. The response is requested as concise
+	prose plus clearly separated UCBLogo source. If system-text is supplied,
+	it is appended on a new line after the fixed mixed-response instruction.
+
+	This operation outputs the response without printing or running it.
+
+	ASKLOGOMIXED uses AGENTURL, AGENTMODEL, and AGENTTIMEOUT. A
+	non-successful response raises a Logo error whose message is the model
+	or request diagnostic. The error can be caught with CATCH "ERROR.
+
+	ASKLOGOMIXED is available in the wx implementation and makes a blocking
+	request to an Ollama-compatible service at 127.0.0.1.
+
+ASKTEXT prompt
+(ASKTEXT prompt system-text)
+
+	Outputs general text from a local model. If system-text is supplied, it
+	is appended on a new line after the fixed general-text instruction.
+
+	This operation outputs the response without printing or running it.
+
+	ASKTEXT uses AGENTURL, AGENTMODEL, and AGENTTIMEOUT. A non-successful
+	response raises a Logo error whose message is the model or request
+	diagnostic. The error can be caught with CATCH "ERROR.
+
+	ASKTEXT is available in the wx implementation and makes a blocking
+	request to an Ollama-compatible service at 127.0.0.1.
+
 
 FILE ACCESS
 -----------

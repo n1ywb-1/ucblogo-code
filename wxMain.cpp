@@ -23,6 +23,16 @@ std::string pathString;
 #include <unistd.h>
 #endif
 
+#include <wx/thread.h>
+#undef push
+#undef pop
+#include <wx/msgqueue.h>
+#define push(obj, stack) stack = cons(obj, stack)
+#define pop(stack) stack = cdr(stack)
+
+
+
+
 int wx_Debugging = 0;
 
 // start the application
@@ -58,6 +68,44 @@ int output_index = 0;
 char buff[BUFF_LEN];
 int buff_push_index = 0;
 int buff_pop_index = 0;
+
+static wxMessageQueue<char> wx_stdin_queue;
+static int wx_stdio_mode = 0;
+
+class wxStdinThread : public wxThread {
+ public:
+  wxStdinThread() : wxThread(wxTHREAD_DETACHED) {}
+ protected:
+  wxThread::ExitCode Entry() {
+    int c;
+    while ((c = fgetc(stdin)) != EOF) {
+      wx_stdin_queue.Post((char)c);
+    }
+    return (wxThread::ExitCode)0;
+  }
+};
+
+static wxStdinThread *wx_stdin_thread = NULL;
+
+extern "C" void wx_start_stdio_reader() {
+#ifdef HAVE_UNISTD_H
+  if (wx_stdio_mode || isatty(fileno(stdin))) {
+    return;
+  }
+#else
+  if (wx_stdio_mode) {
+    return;
+  }
+#endif
+  wx_stdin_thread = new wxStdinThread();
+  if (wx_stdin_thread->Create() == wxTHREAD_NO_ERROR &&
+      wx_stdin_thread->Run() == wxTHREAD_NO_ERROR) {
+    wx_stdio_mode = 1;
+  } else {
+    delete wx_stdin_thread;
+    wx_stdin_thread = NULL;
+  }
+}
 
 
 
@@ -111,6 +159,15 @@ extern "C" void printToScreen(char c, FILE * stream)
     putc(c, stream);
     return;
   }
+
+#ifdef HAVE_UNISTD_H
+  if (wx_stdio_mode) {
+    fputc(c, stdout);
+    if (c == '\n') {
+      fflush(stdout);
+    }
+  }
+#endif
 
     if (c == 0x7) {	/* ^G */
 	wxBell();
@@ -175,6 +232,26 @@ extern "C" int getFromWX_2(FILE * f)
  if (f != stdin) {
     return getc(f);
   }
+
+#ifdef HAVE_UNISTD_H
+  if (wx_stdio_mode) {
+    char c;
+    while (!putReturn) {
+      wxMessageQueueError error =
+        wx_stdin_queue.ReceiveTimeout(1, c);
+      if (error == wxMSGQUEUE_NO_ERROR) {
+        return c;
+      }
+      if (check_wx_stop(1, 1)) {
+        putReturn = 1;
+      }
+      flushFile(stdout);
+    }
+    if (putReturn) {
+      return '\n';
+    }
+  }
+#endif
 	
    //  while (buff_index == 0 && !putReturn) {
    while(buff_empty && !putReturn) {

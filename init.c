@@ -68,6 +68,10 @@ PRIMTYPE prims[] = {
     {"+", 1, 1, 1, PREFIX_PRIORITY + 2, ladd},
     {"-", 1, 1, 1, PREFIX_PRIORITY + 2, lsub},
     {"--", 1, 1, 1, PREFIX_PRIORITY + 4, lsub},
+#ifdef __SANITIZE_ADDRESS__
+    {".asanstatus", 0, 0, 0, PREFIX_PRIORITY, lasanstatus},
+    {".asanfakestackgc", 0, 0, 0, PREFIX_PRIORITY, lasanfakestackgc},
+#endif
     {".defmacro", 2, 2, 2, PREFIX_PRIORITY, ldefmacro},
     {".eq", 2, 2, 2, PREFIX_PRIORITY, l_eq},
     {".macro", -1, -1, -1, PREFIX_PRIORITY, lmacro},
@@ -416,6 +420,9 @@ PRIMTYPE prims[] = {
     {"sety", 1, 1, 1, PREFIX_PRIORITY, lsety},
     {"shape", 0, 0, 0, PREFIX_PRIORITY, lshape},
     {"shell", 1, 1, 2, PREFIX_PRIORITY, lshell},
+#ifdef HAVE_WX
+    {"httppost", 2, 2, 3, PREFIX_PRIORITY, lhttppost},
+#endif
     {"show", 0, 1, -1, PREFIX_PRIORITY, lshow},
     {"shownp", 0, 0, 0, PREFIX_PRIORITY, lshownp},
     {"shown?", 0, 0, 0, PREFIX_PRIORITY, lshownp},
