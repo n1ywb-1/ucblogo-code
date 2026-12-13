@@ -1,0 +1,22 @@
+MODELREQUEST prompt system-text history timeout
+(MODELREQUEST prompt system-text history timeout)
+
+	Requests one response from an Ollama-compatible chat endpoint and
+	outputs:
+
+		[status text updated-history]
+
+	History is an explicit list of [role content] pairs. Roles may be
+	"user or "assistant. A success status adds the current prompt and model
+	response to a caller-owned history copy. Failure leaves history
+	unchanged. A non-empty system-text is sent as one leading system
+	message; the empty word sends no system message.
+
+	MODELREQUEST uses the AGENTURL and AGENTMODEL global values. The timeout
+	is measured in seconds. It sends no tools or hidden session state.
+	Model output is never evaluated by this operation.
+
+	MODELREQUEST is available in the wx implementation. AGENTURL must use
+	HTTP on literal host 127.0.0.1 and path /api/chat. Requests block Logo
+	input and the wx window until completion or timeout.
+

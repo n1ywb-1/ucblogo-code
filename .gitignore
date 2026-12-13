@@ -34,3 +34,4 @@ Makefile.in
 git.c
 logo_win.res
 *.dSYM/
+build*

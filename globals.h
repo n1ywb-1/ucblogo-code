@@ -419,6 +419,9 @@ extern void prepare_to_exit(BOOLEAN);
 extern NODE *lbye(NODE *);
 extern NODE *lwait(NODE *);
 extern NODE *lshell(NODE *);
+#ifdef HAVE_WX
+extern NODE *lhttppost(NODE *);
+#endif
 NODE *runnable_arg(NODE *);
 extern NODE *ltime(NODE *);
 

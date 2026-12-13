@@ -31,4 +31,3 @@ SHELL command
 	that DOS-style commands are understood; use "dir" rather than "ls").
 	The non-wxWidgets version behaves like the DOS version.
 
-

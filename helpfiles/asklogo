@@ -1,0 +1,18 @@
+ASKLOGO prompt
+(ASKLOGO prompt system-text)
+
+	Outputs text from a local model. The response is requested as UCBLogo
+	source only. If system-text is supplied, it is appended on a new line
+	after the fixed source-only instruction.
+
+	This operation outputs the response without printing or running it.
+	To validate the returned text, call RUNPARSE explicitly. Execution
+	requires a separate explicit RUN.
+
+	ASKLOGO uses AGENTURL, AGENTMODEL, and AGENTTIMEOUT. A non-successful
+	response raises a Logo error whose message is the model or request
+	diagnostic. The error can be caught with CATCH "ERROR.
+
+	ASKLOGO is available in the wx implementation and makes a blocking
+	request to an Ollama-compatible service at 127.0.0.1.
+

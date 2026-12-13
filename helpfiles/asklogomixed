@@ -1,0 +1,16 @@
+ASKLOGOMIXED prompt
+(ASKLOGOMIXED prompt system-text)
+
+	Outputs text from a local model. The response is requested as concise
+	prose plus clearly separated UCBLogo source. If system-text is supplied,
+	it is appended on a new line after the fixed mixed-response instruction.
+
+	This operation outputs the response without printing or running it.
+
+	ASKLOGOMIXED uses AGENTURL, AGENTMODEL, and AGENTTIMEOUT. A
+	non-successful response raises a Logo error whose message is the model
+	or request diagnostic. The error can be caught with CATCH "ERROR.
+
+	ASKLOGOMIXED is available in the wx implementation and makes a blocking
+	request to an Ollama-compatible service at 127.0.0.1.
+

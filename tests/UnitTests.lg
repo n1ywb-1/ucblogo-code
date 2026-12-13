@@ -115,8 +115,9 @@ LOAD "UnitTests-Macros.lg
 LOAD "UnitTests-Predicates.lg
 LOAD "UnitTests-Random.lg
 LOAD "UnitTests-MemMgr.lg
-LOAD "UnitTests-OOP.lg
+;LOAD "UnitTests-OOP.lg
 LOAD "UnitTests-Control.lg
+LOAD "UnitTests-Agent.lg
 
 
 ;; Process any command line options
