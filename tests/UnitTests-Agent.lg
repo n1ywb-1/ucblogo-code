@@ -2,6 +2,10 @@ InstallSuite [Agent] [Tests.Agent.Setup]
 
 MAKE "Tests.Agent [
   Tests.Agent.JsonString
+  Tests.Agent.JsonField.Content
+  Tests.Agent.JsonField.Error
+  Tests.Agent.JsonField.Escapes
+  Tests.Agent.JsonField.Missing
 ]
 
 TO Tests.Agent.Setup
@@ -19,4 +23,51 @@ TO Tests.Agent.JsonString
   MAKE "input (WORD "plain :quote :slash (CHAR 10) (CHAR 9) :brackets)
   MAKE "expected (WORD :quote "plain :escaped.quote :escaped.slash :nl :tab :brackets :quote)
   OUTPUT (EQUAL? (JSONSTRING :input) :expected)
+END
+
+TO Tests.Agent.JsonField.Content
+  MAKE "quote (CHAR 34)
+  MAKE "lbrace (CHAR 123)
+  MAKE "rbrace (CHAR 125)
+  MAKE "colon (CHAR 58)
+  MAKE "json (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon :quote "hello :quote :rbrace :rbrace)
+  OUTPUT (EQUAL? (JSONFIELD :json "message.content) "hello)
+END
+
+TO Tests.Agent.JsonField.Error
+  MAKE "quote (CHAR 34)
+  MAKE "lbrace (CHAR 123)
+  MAKE "rbrace (CHAR 125)
+  MAKE "colon (CHAR 58)
+  MAKE "json (WORD :lbrace :quote "error :quote :colon :quote "timeout :quote :rbrace)
+  OUTPUT (EQUAL? (JSONFIELD :json "error) "timeout)
+END
+
+TO Tests.Agent.JsonField.Escapes
+  MAKE "quote (CHAR 34)
+  MAKE "slash (CHAR 92)
+  MAKE "lbrace (CHAR 123)
+  MAKE "rbrace (CHAR 125)
+  MAKE "colon (CHAR 58)
+  MAKE "escaped.quote (WORD :slash :quote)
+  MAKE "escaped.slash (WORD :slash :slash)
+  MAKE "escaped.nl (WORD :slash (CHAR 110))
+  MAKE "escaped.tab (WORD :slash (CHAR 116))
+  MAKE "encoded (WORD "A :escaped.quote "B :escaped.slash "C :escaped.nl "D :escaped.tab "E)
+  MAKE "json (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon :quote :encoded :quote :rbrace :rbrace)
+  MAKE "expected (WORD "A :quote "B :slash "C (CHAR 10) "D (CHAR 9) "E)
+  OUTPUT (EQUAL? (JSONFIELD :json "message.content) :expected)
+END
+
+TO Tests.Agent.JsonField.Missing
+  MAKE "quote (CHAR 34)
+  MAKE "lbrace (CHAR 123)
+  MAKE "rbrace (CHAR 125)
+  MAKE "colon (CHAR 58)
+  MAKE "missing.json (WORD :lbrace :quote "error :quote :colon :quote "timeout :quote :rbrace)
+  MAKE "missing.got (JSONFIELD :missing.json "message.content)
+  MAKE "nonstring.json (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon "123 :rbrace :rbrace)
+  MAKE "nonstring.got (JSONFIELD :nonstring.json "message.content)
+  OUTPUT (AND [AND [LIST? :missing.got] [EMPTY? :missing.got]]
+              [AND [LIST? :nonstring.got] [EMPTY? :nonstring.got]])
 END
