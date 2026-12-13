@@ -1,0 +1,145 @@
+;;; -*- logo -*-
+
+;;; ASKLOGOFIX parses and retries parse errors without executing model output.
+;;; ASKLOGORUN executes model output and may retry runtime errors. Runtime
+;;; retries can repeat side effects, so use ASKLOGORUN only when that is safe.
+
+MAKE "agentattempts 2
+
+TO AGENT.ERROR.TEXT :error
+  IF EMPTY? :error [OUTPUT (WORD)]
+  OUTPUT ITEM 2 :error
+END
+
+TO AGENT.FEEDBACK :kind :source :error
+  LOCALMAKE "newline (CHAR 10)
+  OUTPUT (WORD
+    "|The previous UCBLogo source failed with a |
+    :kind
+    "| error.|
+    :newline
+    :newline
+    "|UCBLogo error: |
+    (AGENT.ERROR.TEXT :error)
+    :newline
+    :newline
+    "|Previous source:|
+    :newline
+    :source
+    :newline
+    :newline
+    "|Return corrected UCBLogo source only. Do not include prose or Markdown fences.|)
+END
+
+TO ASKLOGOFIX :goal
+  OUTPUT (AGENT.LOGOLOOP :goal :agentattempts "false)
+END
+
+TO ASKLOGORUN :goal
+  OUTPUT (AGENT.LOGOLOOP :goal :agentattempts "true)
+END
+
+TO AGENT.LOGOLOOP :goal :attempts :run?
+  IF (LESS? :attempts 1) [
+    (THROW "ERROR "|AGENT attempts must be at least 1|)
+  ]
+
+  LOCALMAKE "system "|Respond with UCBLogo source only. Do not include prose, Markdown fences, explanation, or instructions to execute the source.|
+  LOCALMAKE "timeout 120
+  IF NAME? "agenttimeout [MAKE "timeout :agenttimeout]
+
+  LOCALMAKE "prompt :goal
+  LOCALMAKE "history []
+  LOCALMAKE "source (WORD)
+  LOCALMAKE "last.error []
+  LOCALMAKE "last.kind "none
+  LOCALMAKE "attempt 0
+
+  REPEAT :attempts [
+    MAKE "attempt SUM :attempt 1
+
+    LOCALMAKE "response []
+    LOCALMAKE "request.error []
+    CATCH "ERROR [
+      MAKE "response
+        (MODELREQUEST :prompt :system :history :timeout)
+    ]
+    MAKE "request.error ERROR
+
+    IF NOT EMPTY? :request.error [
+      OUTPUT (LIST
+        "failed
+        "request
+        :request.error
+        :source
+        :attempt
+        :history)
+    ]
+
+    LOCALMAKE "status ITEM 1 :response
+    LOCALMAKE "text ITEM 2 :response
+    MAKE "history ITEM 3 :response
+
+    IF NOT (AND
+              [(GREATEREQUAL? :status 200)]
+              [(LESS? :status 300)]) [
+      OUTPUT (LIST
+        "failed
+        "http
+        (LIST :status :text)
+        :source
+        :attempt
+        :history)
+    ]
+
+    MAKE "source :text
+
+    LOCALMAKE "parsed []
+    LOCALMAKE "parse.error []
+    CATCH "ERROR [MAKE "parsed RUNPARSE :source]
+    MAKE "parse.error ERROR
+
+    IFELSE EMPTY? :parse.error [
+      IFELSE EQUAL? :run? "true [
+        LOCALMAKE "run.result []
+        LOCALMAKE "runtime.error []
+        CATCH "ERROR [MAKE "run.result RUNRESULT :parsed]
+        MAKE "runtime.error ERROR
+
+        IFELSE EMPTY? :runtime.error [
+          OUTPUT (LIST
+            "ok
+            :source
+            :run.result
+            :attempt
+            :history)
+        ] [
+          MAKE "last.kind "runtime
+          MAKE "last.error :runtime.error
+          MAKE "prompt
+            (AGENT.FEEDBACK "runtime :source :runtime.error)
+        ]
+      ] [
+        OUTPUT (LIST
+          "ok
+          :source
+          []
+          :attempt
+          :history)
+      ]
+    ] [
+      MAKE "last.kind "syntax
+      MAKE "last.error :parse.error
+      MAKE "prompt
+        (AGENT.FEEDBACK "syntax :source :parse.error)
+    ]
+  ]
+
+  OUTPUT (LIST
+    "failed
+    :last.kind
+    :last.error
+    :source
+    :attempt
+    :history)
+END

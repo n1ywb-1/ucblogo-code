@@ -1,0 +1,34 @@
+load "agent-retry.lg
+
+to modelrequest :prompt :system :history :timeout
+  localmake "source first :tests.sources
+  make "tests.sources butfirst :tests.sources
+  output (list 200 :source :history)
+end
+
+to tests.valid.source
+  output (word "print (char 32) (char 91)
+               "hello (char 32) "world (char 93))
+end
+
+openwrite "agent-retry-test.txt
+setwrite "agent-retry-test.txt
+
+make "agentattempts 2
+
+make "tests.sources (list tests.valid.source)
+show asklogofix "|print hello world|
+
+make "tests.sources (list tests.valid.source)
+show asklogorun "|print hello world|
+
+make "tests.sources (list "not.a.procedure tests.valid.source)
+show asklogorun "|print hello world|
+
+make "agentattempts 0
+catch "error [show asklogofix "|print hello world|]
+show error
+
+setwrite []
+close "agent-retry-test.txt
+bye
