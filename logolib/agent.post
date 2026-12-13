@@ -1,0 +1,7 @@
+;;; -*- logo -*-
+
+TO AGENT.POST :url :body :timeout
+  OUTPUT (HTTPPOST :url :body :timeout)
+END
+
+BURY "AGENT.POST

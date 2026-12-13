@@ -10,6 +10,8 @@ MAKE "Tests.Agent [
   Tests.Agent.ModelRequest.EmptySystem
   Tests.Agent.ModelRequest.Error
   Tests.Agent.ModelRequest.RawBody
+  Tests.Agent.ModelRequest.Bad2xxEscape
+  Tests.Agent.ModelRequest.BadErrorEscape
   Tests.Agent.ModelRequest.InvalidHistory
   Tests.Agent.ModelRequest.WrongShape
   Tests.Agent.ModelRequest.Transport
@@ -257,6 +259,45 @@ TO Tests.Agent.ModelRequest.RawBody
               [EQUAL? (FIRST :got) 500]
               [EQUAL? (FIRST (BF :got)) :raw]
               [EQUAL? (LAST :got) []]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
+END
+
+TO Tests.Agent.ModelRequest.Bad2xxEscape
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "slash (CHAR 92)
+  LOCALMAKE "malformed.body (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon :quote "bad :slash)
+  MAKE "Tests.Agent.Post.Response (LIST 200 :malformed.body)
+
+  LOCALMAKE "err (Tests.Agent.CatchModelRequest)
+  LOCALMAKE "message (WORD "invalid (CHAR 32) "Ollama (CHAR 32) "chat (CHAR 32) "response)
+
+  OUTPUT (AND [Tests.Agent.ErrorMatches? :err :message]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
+END
+
+TO Tests.Agent.ModelRequest.BadErrorEscape
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "slash (CHAR 92)
+  LOCALMAKE "malformed.body (WORD :lbrace :quote "error :quote :colon :quote "timeout :slash)
+  MAKE "Tests.Agent.Post.Response (LIST 500 :malformed.body)
+
+  LOCALMAKE "history (LIST (LIST "user "old) (LIST "assistant "answer))
+  LOCALMAKE "history.copy (LIST (LIST "user "old) (LIST "assistant "answer))
+  LOCALMAKE "got []
+  CATCH "Error [ MAKE "got (MODELREQUEST "next "system :history 25) ]
+  LOCALMAKE "err ERROR
+
+  OUTPUT (AND [EMPTY? :err]
+              [EQUAL? :got (LIST 500 :malformed.body :history)]
+              [EQUAL? :history :history.copy]
               [EQUAL? :Tests.Agent.Post.Calls 1])
 END
 
