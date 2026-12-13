@@ -6,9 +6,20 @@ MAKE "Tests.Agent [
   Tests.Agent.JsonField.Error
   Tests.Agent.JsonField.Escapes
   Tests.Agent.JsonField.Missing
+  Tests.Agent.ModelRequest.Success
+  Tests.Agent.ModelRequest.EmptySystem
+  Tests.Agent.ModelRequest.Error
+  Tests.Agent.ModelRequest.RawBody
+  Tests.Agent.ModelRequest.InvalidHistory
+  Tests.Agent.ModelRequest.WrongShape
+  Tests.Agent.ModelRequest.Transport
 ]
 
 TO Tests.Agent.Setup
+  Tests.Agent.Post.Reset
+  MAKE "agenturl "http://127.0.0.1:11434/api/chat
+  MAKE "agentmodel "hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-Q3_K_XL
+  MAKE "agenttimeout 120
   RunTests :Tests.Agent
 END
 
@@ -70,4 +81,224 @@ TO Tests.Agent.JsonField.Missing
   MAKE "nonstring.got (JSONFIELD :nonstring.json "message.content)
   OUTPUT (AND [AND [LIST? :missing.got] [EMPTY? :missing.got]]
               [AND [LIST? :nonstring.got] [EMPTY? :nonstring.got]])
+END
+
+;; B3: deterministic AGENT.POST stub and MODELREQUEST tests
+
+TO Tests.Agent.Post.Reset
+  MAKE "Tests.Agent.Post.Calls 0
+  MAKE "Tests.Agent.Post.URL []
+  MAKE "Tests.Agent.Post.Body []
+  MAKE "Tests.Agent.Post.Timeout []
+  MAKE "Tests.Agent.Post.Response (LIST 200 (WORD))
+  MAKE "Tests.Agent.Post.Transport "false
+  MAKE "Tests.Agent.Post.Error (WORD)
+END
+
+TO AGENT.POST :url :body :timeout
+  MAKE "Tests.Agent.Post.URL :url
+  MAKE "Tests.Agent.Post.Body :body
+  MAKE "Tests.Agent.Post.Timeout :timeout
+  MAKE "Tests.Agent.Post.Calls (SUM :Tests.Agent.Post.Calls 1)
+  IF (EQUAL? :Tests.Agent.Post.Transport "true) [
+    (THROW "ERROR :Tests.Agent.Post.Error)
+  ]
+  OUTPUT :Tests.Agent.Post.Response
+END
+
+TO Tests.Agent.CatchInvalidHistory :history
+  LOCALMAKE "empty (WORD)
+  CATCH "Error [ (MODELREQUEST "prompt :empty :history 37) ]
+  LOCALMAKE "err ERROR
+  OUTPUT :err
+END
+
+TO Tests.Agent.CatchModelRequest
+  LOCALMAKE "empty (WORD)
+  CATCH "Error [ (MODELREQUEST "prompt :empty [] 37) ]
+  LOCALMAKE "err ERROR
+  OUTPUT :err
+END
+
+TO Tests.Agent.ErrorMatches? :err :message
+  LOCALMAKE "text []
+  IF NOT EMPTY? :err [MAKE "text (FIRST (BF :err))]
+  OUTPUT (AND [NOT EMPTY? :err]
+              [EQUAL? (FIRST :err) 35]
+              [EQUAL? :text :message])
+END
+
+TO Tests.Agent.ModelRequest.Success
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "rbrace (CHAR 125)
+  LOCALMAKE "lbracket (CHAR 91)
+  LOCALMAKE "rbracket (CHAR 93)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "comma (CHAR 44)
+  LOCALMAKE "slash (CHAR 92)
+
+  LOCALMAKE "model "hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-Q3_K_XL
+  LOCALMAKE "agent.url "http://127.0.0.1:11434/api/chat
+  MAKE "agentmodel :model
+  MAKE "agenturl :agent.url
+
+  LOCALMAKE "prompt (WORD :lbracket "prompt :rbracket :quote "q :slash "s (CHAR 10) "n (CHAR 9) "t)
+  LOCALMAKE "system (WORD "System :quote "q :slash "s (CHAR 10) "n (CHAR 9) "t)
+  LOCALMAKE "history.user (WORD "Old :quote "q :slash "s (CHAR 10) "n (CHAR 9) "t)
+  LOCALMAKE "history (LIST (LIST "user :history.user) (LIST "assistant "ok))
+  LOCALMAKE "history.copy (LIST (LIST "user :history.user) (LIST "assistant "ok))
+
+  LOCALMAKE "content (WORD "MAKE (CHAR 32) (CHAR 34) "Tests.Agent.Executed (CHAR 32) (CHAR 34) "yes)
+  MAKE "Tests.Agent.Executed "no
+
+  LOCALMAKE "success.body (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon (JSONSTRING :content) :rbrace :rbrace)
+  MAKE "Tests.Agent.Post.Response (LIST 201 :success.body)
+
+  LOCALMAKE "got (MODELREQUEST :prompt :system :history 37)
+  LOCALMAKE "got.status (FIRST :got)
+  LOCALMAKE "got.text (FIRST (BF :got))
+  LOCALMAKE "got.history (LAST :got)
+
+  LOCALMAKE "expected.history (LPUT (LIST "user :prompt) :history)
+  LOCALMAKE "expected.history (LPUT (LIST "assistant :content) :expected.history)
+
+  LOCALMAKE "system.object (WORD :lbrace :quote "role :quote :colon :quote "system :quote :comma :quote "content :quote :colon (JSONSTRING :system) :rbrace)
+  LOCALMAKE "history.user.object (WORD :lbrace :quote "role :quote :colon :quote "user :quote :comma :quote "content :quote :colon (JSONSTRING :history.user) :rbrace)
+  LOCALMAKE "history.assistant.object (WORD :lbrace :quote "role :quote :colon :quote "assistant :quote :comma :quote "content :quote :colon (JSONSTRING "ok) :rbrace)
+  LOCALMAKE "prompt.object (WORD :lbrace :quote "role :quote :colon :quote "user :quote :comma :quote "content :quote :colon (JSONSTRING :prompt) :rbrace)
+  LOCALMAKE "messages (WORD :lbracket :system.object :comma :history.user.object :comma :history.assistant.object :comma :prompt.object :rbracket)
+  LOCALMAKE "expected.body (WORD :lbrace :quote "model :quote :colon (JSONSTRING :model) :comma :quote "messages :quote :colon :messages :comma :quote "stream :quote :colon "false :rbrace)
+
+  OUTPUT (AND [EQUAL? (COUNT :got) 3]
+              [EQUAL? :got.status 201]
+              [EQUAL? :got.text :content]
+              [EQUAL? :got.history :expected.history]
+              [EQUAL? :history :history.copy]
+              [EQUAL? :Tests.Agent.Executed "no]
+              [EQUAL? :Tests.Agent.Post.Calls 1]
+              [EQUAL? :Tests.Agent.Post.URL :agent.url]
+              [EQUAL? :Tests.Agent.Post.Timeout 37]
+              [EQUAL? :Tests.Agent.Post.Body :expected.body])
+END
+
+TO Tests.Agent.ModelRequest.EmptySystem
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "rbrace (CHAR 125)
+  LOCALMAKE "lbracket (CHAR 91)
+  LOCALMAKE "rbracket (CHAR 93)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "comma (CHAR 44)
+
+  LOCALMAKE "model "hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:UD-Q3_K_XL
+  LOCALMAKE "agent.url "http://127.0.0.1:11434/api/chat
+  MAKE "agentmodel :model
+  MAKE "agenturl :agent.url
+
+  LOCALMAKE "empty (WORD)
+  LOCALMAKE "success.body (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon :quote "ok :quote :rbrace :rbrace)
+  MAKE "Tests.Agent.Post.Response (LIST 200 :success.body)
+
+  LOCALMAKE "got (MODELREQUEST "hello :empty [] 22)
+  LOCALMAKE "got.status (FIRST :got)
+  LOCALMAKE "got.text (FIRST (BF :got))
+  LOCALMAKE "got.history (LAST :got)
+  LOCALMAKE "expected.history (LIST (LIST "user "hello) (LIST "assistant "ok))
+
+  LOCALMAKE "prompt.object (WORD :lbrace :quote "role :quote :colon :quote "user :quote :comma :quote "content :quote :colon (JSONSTRING "hello) :rbrace)
+  LOCALMAKE "messages (WORD :lbracket :prompt.object :rbracket)
+  LOCALMAKE "expected.body (WORD :lbrace :quote "model :quote :colon (JSONSTRING :model) :comma :quote "messages :quote :colon :messages :comma :quote "stream :quote :colon "false :rbrace)
+
+  OUTPUT (AND [EQUAL? :got.status 200]
+              [EQUAL? :got.text "ok]
+              [EQUAL? :got.history :expected.history]
+              [EQUAL? :Tests.Agent.Post.Calls 1]
+              [EQUAL? :Tests.Agent.Post.URL :agent.url]
+              [EQUAL? :Tests.Agent.Post.Timeout 22]
+              [EQUAL? :Tests.Agent.Post.Body :expected.body])
+END
+
+TO Tests.Agent.ModelRequest.Error
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "rbrace (CHAR 125)
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "body (WORD :lbrace :quote "error :quote :colon :quote "model not found :quote :rbrace)
+  MAKE "Tests.Agent.Post.Response (LIST 404 :body)
+
+  LOCALMAKE "history (LIST (LIST "user "old) (LIST "assistant "answer))
+  LOCALMAKE "history.copy (LIST (LIST "user "old) (LIST "assistant "answer))
+  LOCALMAKE "got (MODELREQUEST "next "system :history 23)
+
+  OUTPUT (AND [EQUAL? (COUNT :got) 3]
+              [EQUAL? (FIRST :got) 404]
+              [EQUAL? (FIRST (BF :got)) "model not found]
+              [EQUAL? (LAST :got) :history]
+              [EQUAL? :history :history.copy]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
+END
+
+TO Tests.Agent.ModelRequest.RawBody
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "raw (WORD "plain (CHAR 32) "raw)
+  MAKE "Tests.Agent.Post.Response (LIST 500 :raw)
+
+  LOCALMAKE "got (MODELREQUEST "next "system [] 24)
+
+  OUTPUT (AND [EQUAL? (COUNT :got) 3]
+              [EQUAL? (FIRST :got) 500]
+              [EQUAL? (FIRST (BF :got)) :raw]
+              [EQUAL? (LAST :got) []]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
+END
+
+TO Tests.Agent.ModelRequest.InvalidHistory
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "malformed (Tests.Agent.CatchInvalidHistory (LIST (LIST "user)))
+  LOCALMAKE "bad.role (Tests.Agent.CatchInvalidHistory (LIST (LIST "system "hello)))
+  LOCALMAKE "bad.content (Tests.Agent.CatchInvalidHistory (LIST (LIST "user 123)))
+  LOCALMAKE "message (WORD "invalid (CHAR 32) "history)
+
+  OUTPUT (AND [Tests.Agent.ErrorMatches? :malformed :message]
+              [Tests.Agent.ErrorMatches? :bad.role :message]
+              [Tests.Agent.ErrorMatches? :bad.content :message]
+              [EQUAL? :Tests.Agent.Post.Calls 0])
+END
+
+TO Tests.Agent.ModelRequest.WrongShape
+  Tests.Agent.Post.Reset
+
+  LOCALMAKE "quote (CHAR 34)
+  LOCALMAKE "lbrace (CHAR 123)
+  LOCALMAKE "rbrace (CHAR 125)
+  LOCALMAKE "colon (CHAR 58)
+  LOCALMAKE "wrong.body (WORD :lbrace :quote "message :quote :colon :lbrace :quote "content :quote :colon "123 :rbrace :rbrace)
+  MAKE "Tests.Agent.Post.Response (LIST 200 :wrong.body)
+
+  LOCALMAKE "err (Tests.Agent.CatchModelRequest)
+  LOCALMAKE "message (WORD "invalid (CHAR 32) "Ollama (CHAR 32) "chat (CHAR 32) "response)
+
+  OUTPUT (AND [Tests.Agent.ErrorMatches? :err :message]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
+END
+
+TO Tests.Agent.ModelRequest.Transport
+  Tests.Agent.Post.Reset
+
+  MAKE "Tests.Agent.Post.Transport "true
+  MAKE "Tests.Agent.Post.Error (WORD "transport (CHAR 32) "failure)
+  LOCALMAKE "err (Tests.Agent.CatchModelRequest)
+  LOCALMAKE "message (WORD "transport (CHAR 32) "failure)
+
+  OUTPUT (AND [Tests.Agent.ErrorMatches? :err :message]
+              [EQUAL? :Tests.Agent.Post.Calls 1])
 END
