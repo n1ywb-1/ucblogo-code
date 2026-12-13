@@ -1,0 +1,22 @@
+InstallSuite [Agent] [Tests.Agent.Setup]
+
+MAKE "Tests.Agent [
+  Tests.Agent.JsonString
+]
+
+TO Tests.Agent.Setup
+  RunTests :Tests.Agent
+END
+
+TO Tests.Agent.JsonString
+  MAKE "quote (CHAR 34)
+  MAKE "slash (CHAR 92)
+  MAKE "brackets (WORD (CHAR 91) (CHAR 93))
+  MAKE "escaped.quote (WORD :slash :quote)
+  MAKE "escaped.slash (WORD :slash :slash)
+  MAKE "nl (WORD :slash (CHAR 110))
+  MAKE "tab (WORD :slash (CHAR 116))
+  MAKE "input (WORD "plain :quote :slash (CHAR 10) (CHAR 9) :brackets)
+  MAKE "expected (WORD :quote "plain :escaped.quote :escaped.slash :nl :tab :brackets :quote)
+  OUTPUT (EQUAL? (JSONSTRING :input) :expected)
+END
