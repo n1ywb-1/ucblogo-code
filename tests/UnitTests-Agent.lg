@@ -443,7 +443,7 @@ TO Tests.Agent.AskError :word :fixed :prompt :extra
   LOCALMAKE "lbrace (CHAR 123)
   LOCALMAKE "rbrace (CHAR 125)
   LOCALMAKE "colon (CHAR 58)
-  LOCALMAKE "message "|model not found|
+  LOCALMAKE "message (WORD "model (CHAR 32) "not (CHAR 32) "found)
   LOCALMAKE "error.body (WORD :lbrace :quote "error :quote :colon (JSONSTRING :message) :rbrace)
   MAKE "Tests.Agent.Post.Response (LIST 404 :error.body)
 
@@ -481,7 +481,7 @@ END
 TO Tests.Agent.AskLogo.Error
   IF NOT PROCEDUREP "ASKLOGO [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedLogo)
-  LOCALMAKE "extra "|Caller detail|
+  LOCALMAKE "extra (WORD "Caller (CHAR 32) "detail)
   OUTPUT (Tests.Agent.AskError "ASKLOGO :fixed "prompt :extra)
 END
 
@@ -494,7 +494,7 @@ END
 TO Tests.Agent.AskLogoMixed.Error
   IF NOT PROCEDUREP "ASKLOGOMIXED [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedLogoMixed)
-  LOCALMAKE "extra "|Caller detail|
+  LOCALMAKE "extra (WORD "Caller (CHAR 32) "detail)
   OUTPUT (Tests.Agent.AskError "ASKLOGOMIXED :fixed "prompt :extra)
 END
 
@@ -507,6 +507,6 @@ END
 TO Tests.Agent.AskText.Error
   IF NOT PROCEDUREP "ASKTEXT [OUTPUT "false]
   LOCALMAKE "fixed (Tests.Agent.AskFixedText)
-  LOCALMAKE "extra "|Caller detail|
+  LOCALMAKE "extra (WORD "Caller (CHAR 32) "detail)
   OUTPUT (Tests.Agent.AskError "ASKTEXT :fixed "prompt :extra)
 END
